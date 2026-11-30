@@ -27,6 +27,11 @@ targets:
       - path: App/Sources
       - path: App/Resources
         buildPhase: resources
+    info:
+      path: App/Info.plist
+      properties:
+        # Imagen en imagen (prototipo de F2.8) necesita el modo de fondo de audio en iPad/iPhone.
+        UIBackgroundModes: [audio]
     dependencies:
       - package: SommetKit
         product: SommetKit

@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Mac e iPad ancho: barra lateral. iPhone (y iPad estrecho): pestañas.
 struct NavegacionView: View {
+    @Environment(Entorno.self) private var entorno
     @State private var seccion: Seccion = .hoy
     @State private var rodajeAbierto = false
     #if os(iOS)
@@ -25,6 +26,20 @@ struct NavegacionView: View {
         }
         .environment(\.abrirRodaje, AbrirRodaje(abrirRodaje))
         .teclasDemo()
+        #if os(iOS)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if entorno.rodajeEnBarra {
+                    Button {
+                        entorno.rodajeEnBarra = false
+                        rodajeAbierto = true
+                    } label: {
+                        MiniRodaje(formato: .barra).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.plain)
+                    .overlay(alignment: .bottom) { Filete() }
+                }
+            }
+        #endif
         #if os(iOS)
             .fullScreenCover(isPresented: $rodajeAbierto) { RodajeView() }
         #endif

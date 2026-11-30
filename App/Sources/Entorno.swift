@@ -19,6 +19,10 @@ final class Entorno {
     private(set) var simulados: SimDeviceProvider?
     /// Solo con `make captura`.
     @ObservationIgnored private var captura: BluetoothCapture?
+    /// Entreno de ejemplo de las vistas minimizadas (F2.8).
+    private(set) var entrenoDeEjemplo: EntrenoDeEjemplo
+    /// iPad/iPhone: el rodaje minimizado como barra fina encima de la app.
+    var rodajeEnBarra = false
 
     @ObservationIgnored private let log = Registro.logger(.app)
     @ObservationIgnored private let reloj = SystemClock()
@@ -38,6 +42,7 @@ final class Entorno {
         contenedor = Self.abrirAlmacen(enMemoria: temporal)
         preferencias = Self.abrirPreferencias(temporal: temporal, opciones: opciones)
         hub = DeviceHub(provider: SinDispositivos(), memory: InMemoryDeviceMemory(), clock: reloj)
+        entrenoDeEjemplo = EntrenoDeEjemplo(ftp: 185, reloj: reloj, aplicar: { _ in })
 
         do {
             try ConfiguracionInicial.crearSiFalta(en: contenedor.mainContext)
@@ -105,6 +110,12 @@ final class Entorno {
         }
         nuevo.start()
         hub = nuevo
+        let ftp = (try? RepositorioPerfil(context: contenedor.mainContext).perfil().ftp) ?? 185
+        entrenoDeEjemplo.parar()
+        // Solo el rodillo simulado sigue los objetivos del entreno de ejemplo.
+        entrenoDeEjemplo = EntrenoDeEjemplo(ftp: ftp, reloj: reloj) { [weak nuevo] objetivo in
+            if demo { nuevo?.apply(objetivo) }
+        }
     }
 
     private static func abrirPreferencias(temporal: Bool, opciones: OpcionesArranque) -> Preferencias {

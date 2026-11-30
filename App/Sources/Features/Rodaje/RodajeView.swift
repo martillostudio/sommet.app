@@ -7,6 +7,11 @@ import SwiftUI
 struct RodajeView: View {
     @Environment(Entorno.self) private var entorno
     @Environment(\.dismiss) private var cerrar
+    #if os(macOS)
+        @Environment(\.openWindow) private var abrirVentana
+    #else
+        @State private var pip = ImagenEnImagen()
+    #endif
 
     var body: some View {
         let hub = entorno.hub
@@ -39,6 +44,7 @@ struct RodajeView: View {
             }
 
             Spacer()
+            minimizar
             Text("El rodaje libre y los entrenos llegan en la Fase 3.")
                 .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
         }
@@ -46,5 +52,39 @@ struct RodajeView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Paleta.fondo)
         .teclasDemo()
+    }
+
+    /// Prototipos de vista minimizada (F2.8) para elegir uno rodando.
+    private var minimizar: some View {
+        VStack(alignment: .leading, spacing: Espacio.e3) {
+            EncabezadoSeccion("Minimizar · prototipos")
+            HStack(spacing: Espacio.e3) {
+                #if os(macOS)
+                    Button("Ventana flotante") { abrirVentana(id: VentanaMini.flotante) }.buttonStyle(.secundario)
+                    Button("Barra fina") { abrirVentana(id: VentanaMini.barra) }.buttonStyle(.secundario)
+                #else
+                    Button("Imagen en imagen") {
+                        let entorno = entorno
+                        pip.empezar {
+                            AnyView(MiniRodaje(formato: .flotante).marca(entorno).environment(\.desplazable, false))
+                        }
+                    }
+                    .buttonStyle(.secundario)
+                    .disabled(!pip.disponible)
+                    Button("Barra fina") {
+                        entorno.rodajeEnBarra = true
+                        cerrar()
+                    }
+                    .buttonStyle(.secundario)
+                #endif
+            }
+            #if os(iOS)
+                // La capa de vídeo tiene que estar en pantalla para la imagen en imagen.
+                VistaCapa(capa: pip.capa).frame(width: 160, height: 90)
+                    .overlay(Rectangle().strokeBorder(Paleta.filete, lineWidth: Grosor.filete))
+            #endif
+            Text("Con datos de ejemplo: un sweet spot que avanza solo; en modo demo el rodillo simulado lo sigue.")
+                .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+        }
     }
 }
