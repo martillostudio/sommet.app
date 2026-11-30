@@ -228,6 +228,7 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F2.7 Esqueleto de navegación | ⏳ | Navegación, rodaje, indicador, Ajustes (dispositivos, perfil, bici, botones, tema, demo) y primera configuración que guarda el perfil (con tests). Falta probarlo a mano en Mac e iPad y revisar con el lienzo (🎨). |
 | F2.8 Vista minimizada | ⏳ | Prototipos: ventana flotante (Mac), imagen en imagen (iPad/iPhone) y barra fina. Falta que el usuario los pruebe rodando y elija. |
 | F3.5 Entrenos | ✅ | Adelantado (ver decisiones 30-nov). Modelo, biblioteca de 23, `.zwo` (leer y escribir), objetivos por segundo, importar en Entrenar. |
-| F3.1 – F3.4, F3.6 – F3.10 | ☐ | F3.1 y F3.2 se pueden adelantar sin hardware. |
+| F3.1 Motor de sesión | ✅ | Adelantado. Motor, grabación incremental y recuperación de sesiones a medias, con trazas sintéticas. |
+| F3.2 – F3.4, F3.6 – F3.10 | ☐ | F3.2 se puede adelantar sin hardware. |
 | F4.1 – F4.6 | ☐ | |
 | F5.1 – F5.5 | ☐ | |
