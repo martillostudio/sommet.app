@@ -230,6 +230,7 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F3.1 Motor de sesión | ✅ | Adelantado. Motor, grabación incremental y recuperación de sesiones a medias, con trazas sintéticas. |
 | F3.2 Métricas | ✅ | Adelantado. Tests a mano y `make comparar-taylor`: ±0,4 % frente a intervals.icu en las 3 actividades comparables. |
 | F3.9 Exportar .fit | ⏳ | Codificador propio con tests; `make exportar-fit` deja tus actividades en .fit. Falta importarlos a mano en intervals.icu y Garmin Connect. |
-| F3.3 – F3.4, F3.6 – F3.8, F3.10 | ☐ | |
+| F3.10 Conectores | ⏳ | Cola de subidas y conector de intervals.icu con tests contra servidor simulado. Falta que una sesión real aparezca sola en intervals.icu (clave del usuario). |
+| F3.3 – F3.4, F3.6 – F3.8 | ☐ | Necesitan el rodillo. |
 | F4.1 – F4.6 | ☐ | |
 | F5.1 – F5.5 | ☐ | |
