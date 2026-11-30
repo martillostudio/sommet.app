@@ -62,8 +62,15 @@ final class Entorno {
     }
 
     /// Tecla pulsada en modo demo. Devuelve `true` si era un botón de los mandos.
+    /// `X` bloquea el Click izquierdo simulado (para ver al vigilante reconectarlo).
     func teclaDemo(_ tecla: String) -> Bool {
-        guard let simulados, let boton = SimKeyMap.button(for: tecla) else { return false }
+        guard let simulados else { return false }
+        if tecla.lowercased() == "x" {
+            log.notice("Demo: bloqueo el Click izquierdo simulado")
+            simulados.left.simulateBlock()
+            return true
+        }
+        guard let boton = SimKeyMap.button(for: tecla) else { return false }
         simulados.press(boton)
         return true
     }
