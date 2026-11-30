@@ -1,0 +1,204 @@
+import Foundation
+import SommetKit
+import SwiftData
+
+/// El perfil del ciclista (solo hay uno).
+@MainActor
+public struct RepositorioPerfil {
+    let context: ModelContext
+
+    public init(context: ModelContext) {
+        self.context = context
+    }
+
+    /// El perfil; si no hay, lo crea con los valores por defecto.
+    public func perfil() throws -> Perfil {
+        var descriptor = FetchDescriptor<Perfil>(sortBy: [SortDescriptor(\.actualizado)])
+        descriptor.fetchLimit = 1
+        if let existente = try context.fetch(descriptor).first { return existente }
+        let nuevo = Perfil()
+        context.insert(nuevo)
+        try context.save()
+        return nuevo
+    }
+
+    public func guardar() throws {
+        try perfil().actualizado = .now
+        try context.save()
+    }
+}
+
+@MainActor
+public struct RepositorioBicis {
+    let context: ModelContext
+
+    public init(context: ModelContext) {
+        self.context = context
+    }
+
+    public func todas() throws -> [Bici] {
+        try context.fetch(FetchDescriptor<Bici>(sortBy: [SortDescriptor(\.creada)]))
+    }
+
+    public func activa() throws -> Bici? {
+        try todas().first(where: \.activa)
+    }
+
+    @discardableResult
+    public func crear(nombre: String, desarrollo preset: DrivetrainPreset) throws -> Bici {
+        let bici = Bici(nombre: nombre)
+        context.insert(bici)
+        bici.desarrollo = Desarrollo(preset)
+        if try activa() == nil { bici.activa = true }
+        try context.save()
+        return bici
+    }
+
+    /// Deja `bici` como la única activa.
+    public func activar(_ bici: Bici) throws {
+        for otra in try todas() { otra.activa = otra === bici }
+        try context.save()
+    }
+
+    public func borrar(_ bici: Bici) throws {
+        context.delete(bici)
+        try context.save()
+    }
+}
+
+@MainActor
+public struct RepositorioSesiones {
+    let context: ModelContext
+
+    public init(context: ModelContext) {
+        self.context = context
+    }
+
+    public func guardar(sesion: Sesion) throws {
+        if sesion.modelContext == nil { context.insert(sesion) }
+        try context.save()
+    }
+
+    /// Las `n` más recientes, de la más nueva a la más antigua.
+    public func ultimas(_ n: Int) throws -> [Sesion] {
+        var descriptor = FetchDescriptor<Sesion>(sortBy: [SortDescriptor(\.fecha, order: .reverse)])
+        descriptor.fetchLimit = n
+        return try context.fetch(descriptor)
+    }
+
+    /// Entre dos fechas (ambas incluidas), de la más antigua a la más nueva.
+    public func entre(_ desde: Date, y hasta: Date) throws -> [Sesion] {
+        let descriptor = FetchDescriptor<Sesion>(
+            predicate: #Predicate { $0.fecha >= desde && $0.fecha <= hasta },
+            sortBy: [SortDescriptor(\.fecha)])
+        return try context.fetch(descriptor)
+    }
+
+    public func borrar(_ sesion: Sesion) throws {
+        context.delete(sesion)
+        try context.save()
+    }
+
+    /// Apunta cómo va la subida de `sesion` a `conector`.
+    public func marcarSubida(
+        _ sesion: Sesion, conector: Conector, estado: EstadoSubida, idRemoto: String? = nil, error: String? = nil
+    ) throws {
+        let subida: SubidaSesion
+        if let existente = (sesion.subidas ?? []).first(where: { $0.conector == conector.rawValue }) {
+            subida = existente
+        } else {
+            subida = SubidaSesion(conector: conector.rawValue, estado: estado.rawValue)
+            context.insert(subida)
+            subida.sesion = sesion
+        }
+        subida.estado = estado.rawValue
+        subida.actualizado = .now
+        if estado == .subiendo { subida.intentos += 1 }
+        if let idRemoto { subida.idRemoto = idRemoto }
+        subida.ultimoError = error
+        try context.save()
+    }
+
+    /// Sesiones que quedan por subir a `conector` (pendientes o con error), de la más antigua a la más nueva.
+    public func pendientesDeSubir(a conector: Conector) throws -> [Sesion] {
+        let nombre = conector.rawValue
+        let pendiente = EstadoSubida.pendiente.rawValue
+        let fallida = EstadoSubida.error.rawValue
+        let descriptor = FetchDescriptor<SubidaSesion>(
+            predicate: #Predicate { $0.conector == nombre && ($0.estado == pendiente || $0.estado == fallida) })
+        return try context.fetch(descriptor).compactMap(\.sesion).sorted { $0.fecha < $1.fecha }
+    }
+}
+
+@MainActor
+public struct RepositorioEntrenos {
+    let context: ModelContext
+
+    public init(context: ModelContext) {
+        self.context = context
+    }
+
+    public func todos() throws -> [Entreno] {
+        try context.fetch(FetchDescriptor<Entreno>(sortBy: [SortDescriptor(\.nombre)]))
+    }
+
+    public func guardar(_ entreno: Entreno) throws {
+        if entreno.modelContext == nil { context.insert(entreno) }
+        try context.save()
+    }
+
+    public func borrar(_ entreno: Entreno) throws {
+        context.delete(entreno)
+        try context.save()
+    }
+}
+
+/// Dispositivos recordados del gestor de dispositivos (`DeviceHub`), guardados en SwiftData.
+@MainActor
+public final class SwiftDataDeviceMemory: DeviceMemory {
+    private let context: ModelContext
+    private let log = Registro.logger(.datos)
+
+    public init(context: ModelContext) {
+        self.context = context
+    }
+
+    public func load() -> [RememberedDevice] {
+        do {
+            let guardados = try context.fetch(FetchDescriptor<DispositivoRecordado>(sortBy: [SortDescriptor(\.orden)]))
+            return guardados.compactMap { d in
+                guard let id = UUID(uuidString: d.identificador), let kind = DeviceKind(rawValue: d.tipo) else {
+                    return nil
+                }
+                return RememberedDevice(id: id, name: d.nombre, kind: kind)
+            }
+        } catch {
+            log.error("No se pudieron leer los dispositivos recordados: \(String(describing: error), privacy: .public)")
+            return []
+        }
+    }
+
+    public func save(_ devices: [RememberedDevice]) {
+        do {
+            let guardados = try context.fetch(FetchDescriptor<DispositivoRecordado>())
+            var porId = Dictionary(guardados.map { ($0.identificador, $0) }, uniquingKeysWith: { a, _ in a })
+            for (orden, device) in devices.enumerated() {
+                let clave = device.id.uuidString
+                if let existente = porId.removeValue(forKey: clave) {
+                    existente.nombre = device.name
+                    existente.tipo = device.kind.rawValue
+                    existente.orden = orden
+                } else {
+                    context.insert(
+                        DispositivoRecordado(
+                            identificador: clave, nombre: device.name, tipo: device.kind.rawValue, orden: orden))
+                }
+            }
+            for sobrante in porId.values { context.delete(sobrante) }
+            try context.save()
+        } catch {
+            log.error(
+                "No se pudieron guardar los dispositivos recordados: \(String(describing: error), privacy: .public)")
+        }
+    }
+}
