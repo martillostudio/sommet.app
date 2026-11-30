@@ -46,3 +46,20 @@ struct OpcionesGaleriaTests {
         #expect(OpcionesArranque(argumentos: ["Sommet"]).modoGaleria == false)
     }
 }
+
+@Suite("Opciones de arranque: capturas de pantalla")
+struct OpcionesCapturasTests {
+    @Test("-capturarPantallas <carpeta>")
+    func carpeta() {
+        let o = OpcionesArranque(argumentos: ["Sommet", "-capturarPantallas", "/tmp/x"])
+        #expect(o.carpetaCapturas == "/tmp/x")
+        #expect(OpcionesArranque(argumentos: ["Sommet", "-capturarPantallas"]).carpetaCapturas == nil)
+        #expect(OpcionesArranque(argumentos: ["Sommet"]).carpetaCapturas == nil)
+    }
+
+    @Test("-primeraConfiguracion fuerza el asistente")
+    func primera() {
+        #expect(OpcionesArranque(argumentos: ["Sommet", "-primeraConfiguracion"]).forzarPrimeraConfiguracion)
+        #expect(!OpcionesArranque(argumentos: ["Sommet"]).forzarPrimeraConfiguracion)
+    }
+}

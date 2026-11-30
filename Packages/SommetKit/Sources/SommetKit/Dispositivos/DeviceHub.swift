@@ -125,6 +125,14 @@ public final class DeviceHub {
         add(remembered)
     }
 
+    /// Desconecta todo sin olvidarlo (p. ej. al pasar a modo demo). Nada se reconecta solo.
+    public func stop() {
+        if isScanning { stopScan() }
+        for id in Array(live.keys) {
+            disconnect(id)
+        }
+    }
+
     /// Desconecta a petición del usuario: no se reconecta solo hasta `reconnect(_:)`.
     public func disconnect(_ id: UUID) {
         wanted.remove(id)

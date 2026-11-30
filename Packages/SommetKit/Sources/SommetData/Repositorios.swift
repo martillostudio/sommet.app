@@ -54,6 +54,16 @@ public struct RepositorioBicis {
         return bici
     }
 
+    /// Cambia el desarrollo de `bici` por uno predefinido.
+    public func cambiarDesarrollo(_ bici: Bici, a preset: DrivetrainPreset) throws {
+        if let viejo = bici.desarrollo {
+            bici.desarrollo = nil
+            context.delete(viejo)
+        }
+        bici.desarrollo = Desarrollo(preset)
+        try context.save()
+    }
+
     /// Deja `bici` como la única activa.
     public func activar(_ bici: Bici) throws {
         for otra in try todas() { otra.activa = otra === bici }

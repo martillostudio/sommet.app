@@ -1,0 +1,231 @@
+import SommetData
+import SommetDesign
+import SommetKit
+import SwiftData
+import SwiftUI
+
+/// ¿Está todo configurado?
+struct AjustesView: View {
+    @Environment(Entorno.self) private var entorno
+    @Environment(\.modelContext) private var context
+    @Query private var perfiles: [Perfil]
+    @State private var perfil = EdicionPerfil()
+    @State private var galeria = false
+
+    var body: some View {
+        @Bindable var preferencias = entorno.preferencias
+        Pantalla("Ajustes") {
+            seccion("Dispositivos") { DispositivosAjustes() }
+
+            seccion("Perfil") {
+                FormularioPerfil(modelo: perfil)
+                HStack(spacing: Espacio.e3) {
+                    Button("Guardar perfil") { perfil.guardar(en: context) }.buttonStyle(.primario)
+                    if perfil.guardado {
+                        Text("Guardado").estilo(.etiqueta).foregroundStyle(Paleta.textoSecundario)
+                    }
+                }
+            }
+
+            seccion("Bici") { BiciAjustes() }
+
+            seccion("Botones de los mandos") { BotonesAjustes() }
+
+            seccion("Apariencia") {
+                FilaAjuste("Tema") {
+                    SelectorOpciones(Tema.allCases.map { ($0, $0.nombre) }, seleccion: $preferencias.tema)
+                        .frame(maxWidth: 360)
+                }
+                FilaAjuste("Color de la señal", detalle: "Va con la estación; puedes fijarla.") {
+                    SelectorOpciones(
+                        [(Estacion?.none, "Auto")] + Estacion.allCases.map { (Optional($0), $0.senal) },
+                        seleccion: $preferencias.estacionFijada
+                    )
+                    .frame(maxWidth: 420)
+                }
+            }
+
+            seccion("Modo demo") {
+                FilaAjuste(
+                    "Dispositivos simulados",
+                    detalle: "Rodillo, banda y mandos de mentira. El teclado hace de mandos: + − A B Y Z y flechas."
+                ) {
+                    Interruptor(Binding(get: { entorno.modoDemo }, set: { entorno.cambiarModoDemo($0) }))
+                }
+            }
+
+            seccion("Acerca de") {
+                FilaAjuste("Versión") {
+                    Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
+                        .estilo(.dato).foregroundStyle(Paleta.texto)
+                }
+                FilaAjuste("Tipografía", detalle: "Geist, Geist Mono y Geist Pixel · SIL Open Font License 1.1") {
+                    EmptyView()
+                }
+                Button("Galería de componentes") { galeria = true }.buttonStyle(.secundario)
+            }
+        }
+        .onAppear { if let p = perfiles.first { perfil.cargar(p) } }
+        .sheet(isPresented: $galeria) {
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    Button("Cerrar") { galeria = false }.buttonStyle(.secundario)
+                }
+                .padding(Espacio.e4)
+                GaleriaView()
+            }
+            .frame(minWidth: 900, minHeight: 700)
+            .marca(entorno)
+        }
+    }
+
+    private func seccion(_ titulo: String, @ViewBuilder _ contenido: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: Espacio.e4) {
+            EncabezadoSeccion(titulo)
+            contenido()
+        }
+    }
+}
+
+/// Dispositivos emparejados, buscar y emparejar nuevos.
+struct DispositivosAjustes: View {
+    @Environment(Entorno.self) private var entorno
+
+    var body: some View {
+        let hub = entorno.hub
+        VStack(alignment: .leading, spacing: Espacio.e3) {
+            if let mensaje = hub.message { Aviso(mensaje) }
+            if hub.devices.isEmpty {
+                Text("Ningún dispositivo emparejado.").estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+            }
+            ForEach(hub.devices) { d in
+                HStack(spacing: Espacio.e3) {
+                    VStack(alignment: .leading, spacing: Espacio.e1) {
+                        Text(d.name).estilo(.texto).foregroundStyle(Paleta.texto)
+                        EstadoDispositivo(d.kind, estado: d.status, bateria: d.batteryPercent)
+                    }
+                    Spacer()
+                    if d.status == .disconnected {
+                        Button("Conectar") { hub.reconnect(d.id) }.buttonStyle(.secundario)
+                    } else {
+                        Button("Desconectar") { hub.disconnect(d.id) }.buttonStyle(.secundario)
+                    }
+                    Button("Olvidar") { hub.forget(d.id) }.buttonStyle(.secundario)
+                }
+                Filete()
+            }
+
+            HStack(spacing: Espacio.e3) {
+                Button(hub.isScanning ? "Dejar de buscar" : "Buscar dispositivos") {
+                    hub.isScanning ? hub.stopScan() : hub.startScan()
+                }
+                .buttonStyle(.secundario)
+                if hub.isScanning {
+                    Text("Buscando… enciende el rodillo, despierta los mandos y ponte la banda.")
+                        .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                }
+            }
+
+            ForEach(hub.discovered) { d in
+                HStack(spacing: Espacio.e3) {
+                    Text(d.name).estilo(.texto).foregroundStyle(Paleta.texto)
+                    Text(d.kind.displayName).estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
+                    Spacer()
+                    Button("Emparejar") { hub.pair(d) }.buttonStyle(.primario)
+                }
+            }
+        }
+    }
+}
+
+/// Nombre y desarrollo de la bici activa.
+struct BiciAjustes: View {
+    @Environment(\.modelContext) private var context
+    @Query(sort: \Bici.creada) private var bicis: [Bici]
+
+    var body: some View {
+        if let bici = bicis.first(where: \.activa) ?? bicis.first {
+            @Bindable var bici = bici
+            VStack(alignment: .leading, spacing: Espacio.e4) {
+                CampoTexto("Nombre", texto: $bici.nombre)
+                    .onSubmit { try? context.save() }
+                SelectorDesarrollo(
+                    seleccion: Binding(
+                        get: { bici.desarrollo?.predefinido ?? "" },
+                        set: { id in
+                            if let preset = DrivetrainPreset.all.first(where: { $0.id == id }) {
+                                try? RepositorioBicis(context: context).cambiarDesarrollo(bici, a: preset)
+                            }
+                        }))
+            }
+        }
+    }
+}
+
+/// Lista de desarrollos predefinidos; el elegido, marcado con un cuadrado relleno.
+struct SelectorDesarrollo: View {
+    @Binding var seleccion: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Desarrollo").estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
+                .padding(.bottom, Espacio.e2)
+            ForEach(DrivetrainPreset.all) { p in
+                Button {
+                    seleccion = p.id
+                } label: {
+                    HStack(spacing: Espacio.e3) {
+                        Rectangle()
+                            .fill(p.id == seleccion ? AnyShapeStyle(Paleta.texto) : AnyShapeStyle(Color.clear))
+                            .frame(width: 10, height: 10)
+                            .overlay(Rectangle().strokeBorder(Paleta.texto, lineWidth: Grosor.filete))
+                        Text(p.name).estilo(.texto).foregroundStyle(Paleta.texto)
+                        Spacer()
+                    }
+                    .padding(.vertical, Espacio.e2)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(p.id == seleccion ? .isSelected : [])
+                Filete()
+            }
+        }
+    }
+}
+
+/// Qué hace cada botón de los Click.
+struct BotonesAjustes: View {
+    @Environment(Entorno.self) private var entorno
+
+    var body: some View {
+        let preferencias = entorno.preferencias
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(AccionMando.allCases, id: \.self) { accion in
+                FilaAjuste(accion.nombre) {
+                    Menu {
+                        ForEach(MapaBotones.botones, id: \.rawValue) { boton in
+                            let asignado = preferencias.mapaBotones.accion(para: boton) == accion
+                            Button {
+                                preferencias.mapaBotones.asignar(boton, a: asignado ? nil : accion)
+                            } label: {
+                                Text((asignado ? "■ " : "□ ") + (boton.names.first ?? "?"))
+                            }
+                        }
+                    } label: {
+                        let botones = preferencias.mapaBotones.botones(de: accion).compactMap(\.names.first)
+                        Text(botones.isEmpty ? "Sin botón" : botones.joined(separator: " · "))
+                            .estilo(.etiqueta)
+                    }
+                    .menuStyle(.button)
+                    .buttonStyle(.secundario)
+                    .fixedSize()
+                }
+                Filete()
+            }
+            Button("Volver a los de siempre") { preferencias.mapaBotones = .porDefecto }
+                .buttonStyle(.secundario)
+                .padding(.top, Espacio.e4)
+        }
+    }
+}

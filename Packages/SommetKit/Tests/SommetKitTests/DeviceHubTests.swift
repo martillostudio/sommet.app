@@ -330,6 +330,25 @@ struct DeviceHubTests {
         #expect(hub.devices.first?.batteryPercent == 64)
     }
 
+    @Test("Parar desconecta todo sin olvidarlo y no reconecta")
+    func parar() throws {
+        let id = UUID()
+        memory.save([RememberedDevice(id: id, name: "KICKR", kind: .trainer)])
+        let hub = makeHub()
+        hub.start()
+        let trainer = try #require(provider.made[id])
+        trainer.comeUp()
+        hub.startScan()
+        hub.stop()
+        #expect(trainer.disconnectCalls == 1)
+        #expect(!provider.scanning)
+        trainer.send(.disconnected(error: nil))
+        clock.advance(by: 60)
+        #expect(trainer.connectCalls == 1)
+        #expect(memory.load().count == 1)
+        #expect(hub.devices.allSatisfy { $0.status == .disconnected })
+    }
+
     @Test("Pulsaciones de los dos Click sin contar los ecos")
     func botonesSinEcos() throws {
         let left = UUID()

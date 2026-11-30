@@ -193,3 +193,19 @@ struct RepositoriosTests {
         #expect(memoria.load() == lista.reversed())
     }
 }
+
+@MainActor
+@Suite("Repositorios: cambios de bici")
+struct RepositorioBicisCambiosTests {
+    @Test("Cambiar el desarrollo de una bici sustituye el anterior")
+    func cambiarDesarrollo() throws {
+        let container = try Almacen.contenedor(enMemoria: true)
+        let context = container.mainContext
+        let repo = RepositorioBicis(context: context)
+        let bici = try repo.crear(nombre: "Carretera", desarrollo: .default)
+        try repo.cambiarDesarrollo(bici, a: .grx1x12)
+        #expect(bici.desarrollo?.predefinido == "grx-1x12")
+        #expect(bici.desarrollo?.platos == [40])
+        #expect(try context.fetchCount(FetchDescriptor<Desarrollo>()) == 1)
+    }
+}

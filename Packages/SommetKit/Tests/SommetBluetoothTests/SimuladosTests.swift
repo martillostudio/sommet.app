@@ -22,7 +22,8 @@ struct SimuladosTests {
         clock.advance(by: 1)
         #expect(hub.devices.count == 4)
         #expect(hub.devices.allSatisfy { $0.status == .connected })
-        #expect(hub.devices.allSatisfy { $0.batteryPercent != nil })
+        // El rodillo va enchufado: sin batería. Banda y mandos, con batería.
+        #expect(hub.devices.allSatisfy { ($0.kind == .trainer) == ($0.batteryPercent == nil) })
     }
 
     @Test("El rodillo simulado sigue el objetivo ERG con algo de ruido y cadencia de 85–95")
