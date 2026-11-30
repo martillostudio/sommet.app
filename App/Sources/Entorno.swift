@@ -23,6 +23,10 @@ final class Entorno {
     private(set) var entrenoDeEjemplo: EntrenoDeEjemplo
     /// iPad/iPhone: el rodaje minimizado como barra fina encima de la app.
     var rodajeEnBarra = false
+    /// Dónde se graban las muestras de cada sesión (un archivo por sesión).
+    @ObservationIgnored let carpetaSesiones: URL
+    /// Sesiones que se quedaron a medias (la app se cerró rodando): se ofrecen al abrir.
+    private(set) var sesionesAMedias: [SesionGrabada] = []
 
     @ObservationIgnored private let log = Registro.logger(.app)
     @ObservationIgnored private let reloj = SystemClock()
@@ -40,6 +44,7 @@ final class Entorno {
         let temporal =
             opciones.modoDemo || opciones.modoCaptura || opciones.modoGaleria || opciones.carpetaCapturas != nil
         contenedor = Self.abrirAlmacen(enMemoria: temporal)
+        carpetaSesiones = Self.carpetaSesiones(temporal: temporal)
         preferencias = Self.abrirPreferencias(temporal: temporal, opciones: opciones)
         hub = DeviceHub(provider: SinDispositivos(), memory: InMemoryDeviceMemory(), clock: reloj)
         entrenoDeEjemplo = EntrenoDeEjemplo(ftp: 185, reloj: reloj, aplicar: { _ in })
@@ -50,6 +55,8 @@ final class Entorno {
             log.error("No se pudo crear la configuración inicial: \(String(describing: error), privacy: .public)")
         }
 
+        buscarSesionesAMedias()
+
         if opciones.modoCaptura {
             log.notice("Arranque en modo captura")
             let captura = BluetoothCapture()
@@ -58,6 +65,41 @@ final class Entorno {
             return
         }
         prepararDispositivos(demo: opciones.modoDemo || opciones.carpetaCapturas != nil || preferencias.modoDemo)
+    }
+
+    // MARK: Sesiones a medias
+
+    func buscarSesionesAMedias() {
+        sesionesAMedias = (try? GrabadorSesion.aMedias(en: carpetaSesiones)) ?? []
+        for s in sesionesAMedias {
+            log.notice("Sesión a medias: «\(s.cabecera.nombre, privacy: .public)» con \(s.muestras.count) s")
+        }
+    }
+
+    /// La cierra tal cual (el resumen y el Historial llegan con F3.8).
+    func conservar(_ sesion: SesionGrabada) {
+        do {
+            try GrabadorSesion(continuando: sesion.url).terminar(en: .now)
+        } catch {
+            log.error("No se pudo cerrar la sesión: \(String(describing: error), privacy: .public)")
+        }
+        buscarSesionesAMedias()
+    }
+
+    func descartar(_ sesion: SesionGrabada) {
+        try? FileManager.default.removeItem(at: sesion.url)
+        buscarSesionesAMedias()
+    }
+
+    private static func carpetaSesiones(temporal: Bool) -> URL {
+        if temporal {
+            return FileManager.default.temporaryDirectory.appendingPathComponent("Sesiones", isDirectory: true)
+        }
+        let base =
+            (try? FileManager.default.url(
+                for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("Sesiones", isDirectory: true)
     }
 
     /// Cambia entre dispositivos simulados y Bluetooth real (Ajustes → Modo demo).
