@@ -10,7 +10,7 @@ APP      := $(DERIVED)/Build/Products/Debug/Sommet.app
 PAQUETE  := Packages/SommetKit
 FUENTES  := App/Sources $(PAQUETE)/Package.swift $(PAQUETE)/Sources $(PAQUETE)/Tests
 
-.PHONY: help test comparar-taylor exportar-taylor project build build-ios run instalar demo pantallas galeria galeria-png captura capturas logs lint format clean
+.PHONY: help test comparar-taylor exportar-taylor exportar-fit project build build-ios run instalar demo pantallas galeria galeria-png captura capturas logs lint format clean
 
 help:            ## Lista los comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -28,6 +28,12 @@ comparar-taylor: ## Compara las métricas con tus actividades de taylor-zwift y 
 
 exportar-taylor: ## Deja tus actividades y tu perfil de taylor-zwift en el Escritorio para importarlos en SOMMET
 	tools/exportar-taylor.sh
+
+exportar-fit:    ## Convierte tus actividades de taylor-zwift en .fit (Escritorio) para probarlos en intervals.icu y Garmin Connect
+	@test -d "$(HOME)/Desktop/SOMMET-desde-taylor" || tools/exportar-taylor.sh
+	cd $(PAQUETE) && SOMMET_EXPORTACION_TAYLOR="$(HOME)/Desktop/SOMMET-desde-taylor" SOMMET_FIT_SALIDA="$(HOME)/Desktop/SOMMET-fit" \
+		swift test --filter ExportarFITReal 2>&1 | grep -E '^FIT|✘|passed|failed'
+	@echo "Archivos .fit en ~/Desktop/SOMMET-fit"
 
 project:         ## Regenera Sommet.xcodeproj desde project.yml
 	@command -v $(XCODEGEN) >/dev/null 2>&1 || { echo "Falta XcodeGen: brew install xcodegen"; exit 1; }
