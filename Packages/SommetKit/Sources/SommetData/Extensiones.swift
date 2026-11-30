@@ -14,7 +14,10 @@ public enum EstadoSubida: String, Sendable {
     case pendiente
     case subiendo
     case subida
+    /// Falló y se reintentará sola (sin red, servidor caído…).
     case error
+    /// Falló y no se reintenta hasta que el usuario haga algo (clave incorrecta, archivo rechazado…).
+    case necesitaAccion
 }
 
 extension EsquemaV1.Sesion {
