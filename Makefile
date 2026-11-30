@@ -10,7 +10,7 @@ APP      := $(DERIVED)/Build/Products/Debug/Sommet.app
 PAQUETE  := Packages/SommetKit
 FUENTES  := App/Sources $(PAQUETE)/Package.swift $(PAQUETE)/Sources $(PAQUETE)/Tests
 
-.PHONY: help test comparar-taylor project build build-ios run demo pantallas galeria galeria-png captura capturas logs lint format clean
+.PHONY: help test comparar-taylor project build build-ios run instalar demo pantallas galeria galeria-png captura capturas logs lint format clean
 
 help:            ## Lista los comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -41,6 +41,17 @@ build-ios: project ## Comprueba que compila para iPhone/iPad (sin firmar)
 run: build       ## Regenera, compila y abre la app de Mac
 	@pkill -x Sommet 2>/dev/null || true
 	open $(APP)
+
+RELEASE := $(DERIVED)/Build/Products/Release/Sommet.app
+
+instalar: project ## Compila la versión final y la copia a /Applications (se abre como cualquier app)
+	xcodebuild -project $(PROJECT) -scheme $(SCHEME) -configuration Release -destination 'platform=macOS,arch=arm64' \
+		-derivedDataPath $(DERIVED) -quiet build
+	@pkill -x Sommet 2>/dev/null || true
+	rm -rf /Applications/Sommet.app
+	ditto "$(RELEASE)" /Applications/Sommet.app
+	@echo "✅ Instalada en /Applications/Sommet.app (mismos datos que make run)"
+	open /Applications/Sommet.app
 
 demo: build      ## Abre la app en modo demo (dispositivos simulados)
 	@pkill -x Sommet 2>/dev/null || true

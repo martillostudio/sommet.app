@@ -17,6 +17,7 @@ El código lo escribe Claude Code siguiendo [`CLAUDE.md`](CLAUDE.md) (stack, arq
 | [fases.md](docs/fases.md) | Plan por fases con criterio de cierre |
 | [plan-implementacion.md](docs/plan-implementacion.md) | Hitos de cada fase para Claude Code: tareas, pruebas y criterio de hecho |
 | [decisiones.md](docs/decisiones.md) | Registro de decisiones con fecha |
+| [pruebas.md](docs/pruebas.md) | Pruebas pendientes a mano (con y sin rodillo) |
 
 El laboratorio de protocolos (Kickr FTMS y Zwift Click V2) está en `martillostudio/taylor-zwift`; su parte de Bluetooth se migrará aquí en la Fase 2.
 
@@ -30,6 +31,7 @@ Necesitas Xcode (en `/Applications`) y [XcodeGen](https://github.com/yonaskolb/X
 | `make build` | Compila la app de Mac |
 | `make build-ios` | Comprueba que compila para iPhone/iPad |
 | `make run` | Regenera el proyecto, compila y abre la app de Mac |
+| `make instalar` | Instala la versión final en `/Applications` (para probarla como cualquier app) |
 | `make demo` | Abre la app en modo demo (dispositivos simulados) |
 | `make logs` | Logs en vivo del subsistema `app.sommet` |
 | `make lint` · `make format` | Comprueba o aplica el formato (swift-format) |
