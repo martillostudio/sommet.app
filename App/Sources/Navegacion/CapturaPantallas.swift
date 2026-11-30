@@ -20,7 +20,8 @@ enum CapturaPantallas {
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         // Deja que los simulados se conecten para que salgan en el indicador.
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(1.5))
+            entorno.entrenoDeEjemplo.empezar()
+            try? await Task.sleep(for: .seconds(3))
             let pantallas: [(String, AnyView)] = [
                 ("hoy", AnyView(HoyView())),
                 ("entrenar", AnyView(EntrenarView())),
@@ -30,12 +31,14 @@ enum CapturaPantallas {
                 ("rodaje", AnyView(RodajeView().frame(height: 700))),
                 ("primera-1", AnyView(PrimeraConfiguracionView(paso: 0))),
                 ("primera-2", AnyView(PrimeraConfiguracionView(paso: 1))),
+                ("mini-flotante", AnyView(MiniRodaje(formato: .flotante))),
+                ("mini-barra", AnyView(MiniRodaje(formato: .barra).frame(width: 760))),
             ]
             for (nombre, vista) in pantallas {
                 for (modo, esquema) in [("dia", ColorScheme.light), ("noche", .dark)] {
                     let contenido =
                         vista
-                        .frame(width: 1000)
+                        .frame(width: nombre.hasPrefix("mini") ? nil : 1000)
                         .environment(\.desplazable, false)
                         .marca(entorno)
                         .environment(\.colorScheme, esquema)

@@ -31,6 +31,23 @@ struct SommetApp: App {
                 RodajeView().marca(entorno)
             }
             .defaultSize(width: 1100, height: 700)
+
+            // Prototipos de vista minimizada (F2.8): siempre encima de las demás ventanas.
+            Window("Rodaje flotante", id: VentanaMini.flotante) {
+                MiniRodaje(formato: .flotante)
+                    .background(SiempreEncima())
+                    .marca(entorno)
+            }
+            .windowResizability(.contentSize)
+            .windowStyle(.hiddenTitleBar)
+
+            Window("Barra de rodaje", id: VentanaMini.barra) {
+                MiniRodaje(formato: .barra)
+                    .background(SiempreEncima())
+                    .marca(entorno)
+            }
+            .windowResizability(.contentSize)
+            .windowStyle(.hiddenTitleBar)
         #endif
     }
 }

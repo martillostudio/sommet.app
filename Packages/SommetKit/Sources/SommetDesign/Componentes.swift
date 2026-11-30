@@ -97,11 +97,17 @@ public struct PerfilEtapa: View {
     let perfil: PerfilBarras
     let coloreado: ColoreadoPerfil
     let etiquetaAqui: String
+    let compacto: Bool
 
-    public init(_ perfil: PerfilBarras, coloreado: ColoreadoPerfil = .neutro, etiquetaAqui: String = "Estás aquí") {
+    /// - Parameter compacto: sin la etiqueta «ESTÁS AQUÍ» (vistas minimizadas): la señal basta.
+    public init(
+        _ perfil: PerfilBarras, coloreado: ColoreadoPerfil = .neutro, etiquetaAqui: String = "Estás aquí",
+        compacto: Bool = false
+    ) {
         self.perfil = perfil
         self.coloreado = coloreado
         self.etiquetaAqui = etiquetaAqui
+        self.compacto = compacto
     }
 
     public var body: some View {
@@ -119,7 +125,7 @@ public struct PerfilEtapa: View {
                         context.fill(Path(rect), with: .color(color(i, valor)))
                     }
                 }
-                if let i = perfil.indiceActual {
+                if let i = perfil.indiceActual, !compacto {
                     let x = CGFloat(i) * (ancho + hueco) + ancho / 2
                     Text(etiquetaAqui)
                         .estilo(.etiqueta)
@@ -129,7 +135,7 @@ public struct PerfilEtapa: View {
                 }
             }
         }
-        .padding(.top, perfil.indiceActual == nil ? 0 : Espacio.e6)
+        .padding(.top, perfil.indiceActual == nil || compacto ? 0 : Espacio.e6)
         .accessibilityElement()
         .accessibilityLabel(Text("Perfil"))
     }
