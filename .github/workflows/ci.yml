@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  paquete:
+    name: Tests de SommetKit
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Usar el Xcode más reciente del runner
+        run: .github/scripts/elegir-xcode.sh
+      - name: swift test
+        run: swift test --package-path Packages/SommetKit
+      - name: Formato (swift-format)
+        run: make lint DEVELOPER_DIR="$DEVELOPER_DIR"
+
+  app:
+    name: Compilar app (${{ matrix.plataforma }})
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - plataforma: macOS
+            destino: platform=macOS
+          - plataforma: iOS
+            destino: generic/platform=iOS
+    steps:
+      - uses: actions/checkout@v4
+      - name: Usar el Xcode más reciente del runner
+        run: .github/scripts/elegir-xcode.sh
+      - name: Instalar XcodeGen
+        run: brew install xcodegen
+      - name: Generar el proyecto
+        run: xcodegen generate --quiet
+      - name: xcodebuild build
+        run: |
+          xcodebuild -project Sommet.xcodeproj -scheme Sommet \
+            -destination '${{ matrix.destino }}' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO -quiet build
