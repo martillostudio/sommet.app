@@ -36,10 +36,3 @@ public enum DeviceKind: String, Sendable, CaseIterable {
         }
     }
 }
-
-/// Pulsómetros Bluetooth estándar (servicio Heart Rate). El parser llega en F2.2.
-public enum HeartRateUUID {
-    public static let service = "180D"
-    /// Heart Rate Measurement (notify).
-    public static let measurement = "2A37"
-}
