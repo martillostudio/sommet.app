@@ -224,7 +224,7 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F2.3 Dispositivos y reconexión | ⏳ | `DeviceHub`, reconexión y simulados con tests; `make demo` conecta todo. Falta la prueba con hardware (apagar y encender el Kickr a mitad de rodaje). La pantalla de emparejar llega con F2.7. |
 | F2.4 Prueba larga Click izquierdo | ☐ | |
 | F2.5 Sistema de diseño | ☐ | |
-| F2.6 Modelo de datos | ☐ | |
+| F2.6 Modelo de datos | ✅ | `EsquemaV1`, repositorios y primera configuración con tests en memoria; reglas de CloudKit vigiladas por test. Cassette de la Grizl por confirmar. |
 | F2.7 Esqueleto de navegación | ☐ | |
 | F2.8 Vista minimizada | ☐ | |
 | F3.1 – F3.10 | ☐ | |
