@@ -28,6 +28,8 @@
 | 2026-11-23 | Puertos precargados: perfiles generados con OpenStreetMap (ODbL, con atribución) + relieve Copernicus GLO-30. Fase 5. |
 | 2026-11-23 | Marca SOMMET: sin conflicto evidente en una búsqueda rápida; registro formal (EUIPO/OEPM) antes de publicar. |
 | 2026-11-23 | **Conectores Strava y Garmin**, intercambiables. Al terminar una sesión: si Strava está conectado se sube allí (prioridad); si no, a Garmin; si ninguno sube, se ofrece el .fit para importarlo a mano. intervals.icu siempre recibe la sesión. Límites actuales: la API de Strava exige suscripción de pago del desarrollador; la API personal de Garmin solo lee. El conector se activa cuando haya vía. |
+| 2026-11-24 | **Avisos durante el entreno** (propuesta): pulso por encima de zona en fondo (60 s), no llegar al objetivo en ERG (20 s <90 %), pasarse de potencia con zona, cadencia fuera de rango, pulso muy alto (≥95 % FC máx, no silenciable), deriva de pulso, sensor perdido, cambio de intervalo. Tres niveles (información, aviso, alerta); uno a la vez; se van solos al volver a zona; sin repetir en 2 min; mantener Y silencia 10 min; sonido y voz desactivables; el tiempo fuera de zona va al resumen y al plan. |
+| 2026-11-30 | Stack confirmado: Swift 6 + SwiftUI nativo. Revisadas web pura (sin Web Bluetooth en Safari de iPad/iPhone), Tauri (plugin de Bluetooth poco usado) y Flutter (reescribir lo que ya funciona): ninguna compensa. Plan de implementación por hitos en `plan-implementacion.md` e instrucciones para Claude Code en `CLAUDE.md`. La Fase 2 puede empezar en paralelo con el diseño. |
 
 ## Pendiente (cierra la Fase 0)
 

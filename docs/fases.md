@@ -2,6 +2,8 @@
 
 **Cada fase se cierra con una prueba concreta; no se empieza la siguiente hasta pasarla.** La Fase 3 es la que permite entrenar este invierno.
 
+El desglose en hitos para implementar (F2.0, F2.1…) está en [`plan-implementacion.md`](plan-implementacion.md).
+
 1. **Fase 0 — Definición.** Público, plataformas, funcionalidades, datos; repo con estos documentos.
    - Cierre: decisiones abiertas respondidas y apuntadas en `decisiones.md`.
 2. **Fase 1 — Diseño.** Wireframes de Hoy, Entrenar, Plan, Historial, Ajustes y Modo rodaje en Mac, iPad e iPhone, de día y de noche (capítulo 11 del manual SOMMET).
