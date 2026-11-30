@@ -38,13 +38,14 @@ public class SimDevice: Device {
     public var onEvent: (@MainActor (DeviceEvent) -> Void)?
 
     let clock: any AppClock
-    let battery: Int
+    /// `nil` si va enchufado (el rodillo).
+    let battery: Int?
     private(set) var isReady = false
     private var wantsConnection = false
     private var unavailableUntil: Double = -.infinity
     private var tasks: [any ScheduledTask] = []
 
-    init(id: UUID, name: String, kind: DeviceKind, battery: Int, clock: any AppClock) {
+    init(id: UUID, name: String, kind: DeviceKind, battery: Int?, clock: any AppClock) {
         self.id = id
         self.name = name
         self.kind = kind
@@ -61,7 +62,7 @@ public class SimDevice: Device {
         later(wait + 0.5) { device in
             device.isReady = true
             device.emit(.ready)
-            device.emit(.battery(percent: device.battery))
+            if let battery = device.battery { device.emit(.battery(percent: battery)) }
             device.didBecomeReady()
         }
     }
@@ -120,7 +121,7 @@ public final class SimTrainer: SimDevice, TrainerDevice {
     init(rider: SimRider, clock: any AppClock) {
         self.rider = rider
         super.init(
-            id: SimDeviceProvider.trainerID, name: "Rodillo simulado", kind: .trainer, battery: 100, clock: clock)
+            id: SimDeviceProvider.trainerID, name: "Rodillo simulado", kind: .trainer, battery: nil, clock: clock)
     }
 
     public var target: TrainerTarget? { rider.target }
