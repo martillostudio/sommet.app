@@ -88,7 +88,8 @@ public enum EstiloTexto: CaseIterable, Sendable {
         return .custom(fuente, size: tamano, relativeTo: relativoA)
     }
 
-    func font(tamano: CGFloat) -> Font {
+    /// El estilo con otro tamaño (la fuente sigue siendo la de marca).
+    public func font(tamano: CGFloat) -> Font {
         Fuentes.registrar()
         return .custom(fuente, size: tamano, relativeTo: relativoA)
     }

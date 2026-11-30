@@ -155,18 +155,48 @@ struct RepositoriosTests {
 
     // MARK: Entrenos
 
-    @Test("Entrenos con sus bloques")
+    @Test("Entrenos con sus pasos")
     func entrenos() throws {
         let repo = RepositorioEntrenos(context: context)
-        let bloques = [
-            BloqueEntreno(tipo: .calentamiento, segundos: 600, potenciaInicio: 0.5, potenciaFin: 0.75),
-            BloqueEntreno(tipo: .trabajo, segundos: 1200, potenciaInicio: 0.9, potenciaFin: 0.9, cadencia: 85),
-            BloqueEntreno(tipo: .enfriamiento, segundos: 300, potenciaInicio: 0.6, potenciaFin: 0.4),
+        let pasos: [WorkoutStep] = [
+            .ramp(seconds: 600, from: 0.5, to: 0.75),
+            .cadence(seconds: 1200, power: 0.9, rpm: 85),
+            .intervals(repeats: 3, onSeconds: 60, onPower: 1.2, offSeconds: 60, offPower: 0.5),
+            .freeRide(seconds: 60),
         ]
-        try repo.guardar(Entreno(nombre: "Sweet spot 20", bloques: bloques))
+        try repo.guardar(Entreno(nombre: "Sweet spot 20", pasos: pasos))
         let leido = try #require(try repo.todos().first)
-        #expect(leido.bloques == bloques)
-        #expect(leido.duracionSegundos == 2100)
+        #expect(leido.pasos == pasos)
+        #expect(leido.duracionSegundos == 600 + 1200 + 360 + 60)
+        #expect(leido.workout.segments.count == 1 + 1 + 6 + 1)
+    }
+
+    @Test("Importar un .zwo lo guarda como entreno")
+    func importarZwo() throws {
+        let xml = """
+            <workout_file><name>Umbral 2×15</name><description>Dos de quince.</description><workout>
+            <Warmup Duration="600" PowerLow="0.45" PowerHigh="0.75"/>
+            <IntervalsT Repeat="2" OnDuration="900" OffDuration="300" OnPower="0.98" OffPower="0.5"/>
+            <Cooldown Duration="600" PowerLow="0.6" PowerHigh="0.4"/>
+            </workout></workout_file>
+            """
+        let repo = RepositorioEntrenos(context: context)
+        let e = try repo.importarZwo(Data(xml.utf8), nombreArchivo: "umbral.zwo")
+        #expect(e.nombre == "Umbral 2×15")
+        #expect(e.origen == "zwo")
+        #expect(e.duracionSegundos == 600 + 2 * 1200 + 600)
+        #expect(try repo.todos().count == 1)
+    }
+
+    @Test("Un .zwo sin nombre toma el del archivo; uno roto no guarda nada")
+    func importarZwoRaro() throws {
+        let repo = RepositorioEntrenos(context: context)
+        let e = try repo.importarZwo(
+            Data("<workout_file><workout><SteadyState Duration=\"60\" Power=\"0.6\"/></workout></workout_file>".utf8),
+            nombreArchivo: "mi entreno.zwo")
+        #expect(e.nombre == "mi entreno")
+        #expect(throws: (any Error).self) { try repo.importarZwo(Data("no es xml <".utf8), nombreArchivo: "x.zwo") }
+        #expect(try repo.todos().count == 1)
     }
 
     // MARK: Dispositivos recordados

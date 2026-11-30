@@ -1,0 +1,11 @@
+<workout_file>
+    <name>  Variantes de otras apps  </name>
+    <workout>
+        <warmup duration="300.4" powerlow="0.5" powerhigh="0.7"/>
+        <IntervalsT Repeat="2" OnDuration="60" OffDuration="60" PowerOnLow="1.05" PowerOnHigh="1.10" PowerOffLow="0.5" PowerOffHigh="0.55"/>
+        <SteadyState Duration="120" PowerLow="0.6" PowerHigh="0.6"/>
+        <Ramp Duration="240" PowerLow="0.6" PowerHigh="0.9"/>
+        <FreeRide Duration="60" FlatRoad="1"/>
+        <Cooldown Duration="300" PowerLow="0.4" PowerHigh="0.6"/>
+    </workout>
+</workout_file>

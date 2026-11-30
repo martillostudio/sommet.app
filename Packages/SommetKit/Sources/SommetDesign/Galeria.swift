@@ -27,31 +27,6 @@ public struct GaleriaView: View {
     }
 }
 
-/// Filas de `porFila` elementos (sin carga perezosa, para poder dibujarla fuera de pantalla).
-private struct Rejilla<Elemento, Celda: View>: View {
-    let elementos: [Elemento]
-    let porFila: Int
-    let celda: (Elemento) -> Celda
-
-    var body: some View {
-        let filas = stride(from: 0, to: elementos.count, by: porFila).map {
-            Array(elementos[$0..<min($0 + porFila, elementos.count)])
-        }
-        VStack(alignment: .leading, spacing: Espacio.e4) {
-            ForEach(filas.indices, id: \.self) { f in
-                HStack(alignment: .top, spacing: Espacio.e3) {
-                    ForEach(filas[f].indices, id: \.self) { i in
-                        celda(filas[f][i]).frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    ForEach(0..<(porFila - filas[f].count), id: \.self) { _ in
-                        Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
-                    }
-                }
-            }
-        }
-    }
-}
-
 private struct ColumnaGaleria: View {
     let titulo: String
 
