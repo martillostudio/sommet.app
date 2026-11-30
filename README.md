@@ -4,7 +4,7 @@ Entrenador de rodillo para Mac, iPad e iPhone. Te dice qué toca hoy, controla e
 
 No es un mundo virtual: nada de 3D, avatares ni multijugador.
 
-**Estado:** Fase 0 cerrada, Fase 1 (diseño) en curso; la Fase 2 (código) empieza siguiendo [`docs/plan-implementacion.md`](docs/plan-implementacion.md).
+**Estado:** Fase 1 (diseño) en curso; Fase 2 (código) en marcha siguiendo [`docs/plan-implementacion.md`](docs/plan-implementacion.md).
 
 El código lo escribe Claude Code siguiendo [`CLAUDE.md`](CLAUDE.md) (stack, arquitectura, marca y forma de trabajar).
 
@@ -19,3 +19,23 @@ El código lo escribe Claude Code siguiendo [`CLAUDE.md`](CLAUDE.md) (stack, arq
 | [decisiones.md](docs/decisiones.md) | Registro de decisiones con fecha |
 
 El laboratorio de protocolos (Kickr FTMS y Zwift Click V2) está en `martillostudio/taylor-zwift`; su parte de Bluetooth se migrará aquí en la Fase 2.
+
+## Compilar y probar
+
+Necesitas Xcode (en `/Applications`) y [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`). El `.xcodeproj` no está en el repo: se genera desde `project.yml`.
+
+| Comando | Qué hace |
+|---|---|
+| `make test` | Tests de `SommetKit` (sin hardware) |
+| `make build` | Compila la app de Mac |
+| `make build-ios` | Comprueba que compila para iPhone/iPad |
+| `make run` | Regenera el proyecto, compila y abre la app de Mac |
+| `make demo` | Abre la app en modo demo (dispositivos simulados) |
+| `make logs` | Logs en vivo del subsistema `app.sommet` |
+| `make lint` · `make format` | Comprueba o aplica el formato (swift-format) |
+
+Para abrirlo en Xcode: `make project` y abre `Sommet.xcodeproj`. Para instalar en iPhone/iPad, pon tu Team ID en `DEVELOPMENT_TEAM` de `project.yml`.
+
+## Licencia
+
+GPL-3.0 (ver [`LICENSE`](LICENSE)).
