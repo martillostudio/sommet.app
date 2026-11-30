@@ -222,7 +222,7 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F2.1 Migrar lógica | ⏳ | Lógica y tests migrados. Falta una captura real con `make captura` para los tests de bytes reales. |
 | F2.2 Pulsómetro | ⏳ | Parser con tests (8/16 bits, contacto, energía, RR). Falta ver la banda en el log con `make captura`. |
 | F2.3 Dispositivos y reconexión | ⏳ | `DeviceHub`, reconexión y simulados con tests; `make demo` conecta todo. Falta la prueba con hardware (apagar y encender el Kickr a mitad de rodaje). La pantalla de emparejar llega con F2.7. |
-| F2.4 Prueba larga Click izquierdo | ☐ | |
+| F2.4 Prueba larga Click izquierdo | ⏳ | Registro exportable, vigilante con reconexión silenciosa y respaldo en el derecho, con tests y en modo demo. Falta la prueba de 30 min del usuario (a y b). |
 | F2.5 Sistema de diseño | ⏳ | Fuentes, tokens, formatos, componentes, iconos y galería con tests. Falta revisar la galería contra el manual (🎨) y verla en iPad. |
 | F2.6 Modelo de datos | ✅ | `EsquemaV1`, repositorios y primera configuración con tests en memoria; reglas de CloudKit vigiladas por test. Cassette de la Grizl por confirmar. |
 | F2.7 Esqueleto de navegación | ⏳ | Navegación, rodaje, indicador, Ajustes (dispositivos, perfil, bici, botones, tema, demo) y primera configuración que guarda el perfil (con tests). Falta probarlo a mano en Mac e iPad y revisar con el lienzo (🎨). |
