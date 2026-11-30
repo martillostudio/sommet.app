@@ -1,0 +1,63 @@
+# Proyecto de Xcode de SOMMET. El .xcodeproj se genera a partir de aquí y no va a git:
+#   make project   (o: xcodegen generate)
+# No edites Sommet.xcodeproj a mano: los cambios se pierden al regenerarlo.
+name: Sommet
+options:
+  bundleIdPrefix: app.sommet
+  # La app está en español: así el sistema le da fechas y números en español.
+  developmentLanguage: es
+  deploymentTarget:
+    macOS: "14.0"
+    iOS: "17.0"
+packages:
+  SommetKit:
+    path: Packages/SommetKit
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Sommet:
+    type: application
+    # Una sola app: macOS nativo (no Catalyst) + iPhone/iPad.
+    supportedDestinations: [macOS, iOS]
+    sources:
+      - path: App/Sources
+      - path: App/Resources
+        buildPhase: resources
+    dependencies:
+      - package: SommetKit
+        product: SommetKit
+      - package: SommetKit
+        product: SommetBluetooth
+      - package: SommetKit
+        product: SommetData
+      - package: SommetKit
+        product: SommetDesign
+      - package: SommetKit
+        product: SommetConnectors
+      - package: SommetKit
+        product: SommetFIT
+    settings:
+      base:
+        PRODUCT_NAME: Sommet
+        PRODUCT_BUNDLE_IDENTIFIER: app.sommet.Sommet
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: SOMMET
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: SOMMET usa Bluetooth para conectarse al rodillo, a los mandos y a la banda de pecho.
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.healthcare-fitness
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        CODE_SIGN_STYLE: Automatic
+        # Para instalar en iPhone/iPad: tu Team ID (Xcode → Settings → Accounts).
+        DEVELOPMENT_TEAM: ""
+        # Mac: firma local sin cuenta de pago, con App Sandbox + Bluetooth.
+        "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": App/Sommet.entitlements
+        "ENABLE_HARDENED_RUNTIME[sdk=macosx*]": YES
