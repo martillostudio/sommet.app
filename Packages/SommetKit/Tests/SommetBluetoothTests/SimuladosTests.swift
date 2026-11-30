@@ -85,6 +85,38 @@ struct SimuladosTests {
         #expect(provider.trainer.target == .targetPower(watts: 160))
     }
 
+    @Test("Si el Click izquierdo simulado se bloquea, el vigilante lo reconecta solo y vuelve a funcionar")
+    func izquierdoBloqueado() {
+        let (provider, hub) = makeDemo()
+        var presses: [ZwiftButton] = []
+        hub.onButtonPress = { presses.append($0) }
+        hub.start()
+        clock.advance(by: 6)
+        provider.left.simulateBlock()
+        provider.press(.left)  // bloqueado: no llega
+        clock.advance(by: 30)
+        provider.press(.left)
+        clock.advance(by: 0.5)
+
+        #expect(presses == [.left])
+        let resumen = hub.registroMandos.resumen.first { $0.mando.hasPrefix("Click izquierdo") }
+        #expect(resumen?.reconexionesSilenciosas == 1)
+        #expect((resumen?.recuperacionMaxima ?? 99) < 3)
+        #expect(hub.message == nil)
+    }
+
+    @Test("El Click derecho simulado no manda batería en reposo, como el real")
+    func derechoCallado() {
+        let (provider, hub) = makeDemo()
+        hub.start()
+        clock.advance(by: 60)
+        let baterias = hub.registroMandos.entradas.filter {
+            if case .bateria = $0.suceso { $0.mando.hasPrefix("Click derecho") } else { false }
+        }
+        #expect(baterias.count == 1)  // solo la de al conectar
+        _ = provider
+    }
+
     @Test("Escanear encuentra los cuatro dispositivos simulados")
     func escaneo() {
         let provider = SimDeviceProvider(clock: clock, ftp: 185, maxHeartRate: 185)
