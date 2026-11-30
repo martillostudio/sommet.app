@@ -29,7 +29,7 @@ let package = Package(
         .target(name: "SommetFIT", dependencies: ["SommetKit"]),
 
         .testTarget(name: "SommetKitTests", dependencies: ["SommetKit"]),
-        .testTarget(name: "SommetBluetoothTests", dependencies: ["SommetBluetooth"]),
+        .testTarget(name: "SommetBluetoothTests", dependencies: ["SommetBluetooth", "SommetKit"]),
         .testTarget(name: "SommetDataTests", dependencies: ["SommetData"]),
         .testTarget(name: "SommetDesignTests", dependencies: ["SommetDesign"]),
         .testTarget(name: "SommetConnectorsTests", dependencies: ["SommetConnectors"]),

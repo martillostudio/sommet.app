@@ -112,6 +112,12 @@ public final class BluetoothCentral: NSObject {
         p.setNotifyValue(true, for: c)
     }
 
+    /// Pide leer una característica; el valor llega como `.value`.
+    public func read(_ id: UUID, characteristic: String) {
+        guard let p = peripherals[id], let c = characteristics[id]?[characteristic] else { return }
+        p.readValue(for: c)
+    }
+
     /// Escribe con respuesta si la característica lo admite; si no, sin respuesta.
     /// Devuelve `false` si el dispositivo no está conectado o no tiene esa característica.
     @discardableResult

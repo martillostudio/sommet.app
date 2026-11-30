@@ -1,5 +1,5 @@
 /// Qué tipo de aparato es un dispositivo Bluetooth descubierto.
-public enum DeviceKind: String, Sendable, CaseIterable {
+public enum DeviceKind: String, Codable, Sendable, CaseIterable {
     case trainer
     case controller
     case heartRate
