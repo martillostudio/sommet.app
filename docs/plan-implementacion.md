@@ -229,6 +229,7 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F2.8 Vista minimizada | ⏳ | Prototipos: ventana flotante (Mac), imagen en imagen (iPad/iPhone) y barra fina. Falta que el usuario los pruebe rodando y elija. |
 | F3.5 Entrenos | ✅ | Adelantado (ver decisiones 30-nov). Modelo, biblioteca de 23, `.zwo` (leer y escribir), objetivos por segundo, importar en Entrenar. |
 | F3.1 Motor de sesión | ✅ | Adelantado. Motor, grabación incremental y recuperación de sesiones a medias, con trazas sintéticas. |
-| F3.2 – F3.4, F3.6 – F3.10 | ☐ | F3.2 se puede adelantar sin hardware. |
+| F3.2 Métricas | ✅ | Adelantado. Tests a mano y `make comparar-taylor`: ±0,4 % frente a intervals.icu en las 3 actividades comparables. |
+| F3.3 – F3.4, F3.6 – F3.10 | ☐ | Necesitan el rodillo salvo F3.9 (.fit) y F3.10 (conectores), que se pueden avanzar con tests. |
 | F4.1 – F4.6 | ☐ | |
 | F5.1 – F5.5 | ☐ | |
