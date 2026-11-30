@@ -167,13 +167,38 @@ public final class SimHeartRate: SimDevice, HeartRateDevice {
 }
 
 /// Mando simulado. Las pulsaciones llegan desde el teclado (`SimKeyMap`).
+/// Como los reales, el izquierdo manda la batería cada ~5 s y el derecho calla en reposo.
 @MainActor
 public final class SimController: SimDevice, ControllerDevice {
+    let periodicBattery: Bool
+    /// Bloqueado: sigue «conectado» pero no manda nada (lo que le pasa al izquierdo real
+    /// con apps que no son Zwift). Se arregla al reconectarlo.
+    public private(set) var isBlocked = false
+
+    init(id: UUID, name: String, battery: Int, periodicBattery: Bool, clock: any AppClock) {
+        self.periodicBattery = periodicBattery
+        super.init(id: id, name: name, kind: .controller, battery: battery, clock: clock)
+    }
+
     /// Pulsa y suelta (100 ms) un botón.
     public func press(_ button: ZwiftButton) {
-        guard isReady else { return }
+        guard isReady, !isBlocked else { return }
         emit(.buttons(button))
         later(0.1) { $0.emit(.buttons([])) }
+    }
+
+    /// Imita el bloqueo del Click izquierdo.
+    public func simulateBlock() {
+        isBlocked = true
+    }
+
+    override func didBecomeReady() {
+        isBlocked = false
+        guard periodicBattery else { return }
+        every(5) { device in
+            guard let c = device as? SimController, !c.isBlocked, let battery = c.battery else { return }
+            c.emit(.battery(percent: battery))
+        }
     }
 }
 
@@ -201,9 +226,9 @@ public final class SimDeviceProvider: DeviceProvider {
         trainer = SimTrainer(rider: rider, clock: clock)
         heartRate = SimHeartRate(rider: rider, clock: clock)
         left = SimController(
-            id: Self.leftID, name: "Click izquierdo simulado", kind: .controller, battery: 80, clock: clock)
+            id: Self.leftID, name: "Click izquierdo simulado", battery: 80, periodicBattery: true, clock: clock)
         right = SimController(
-            id: Self.rightID, name: "Click derecho simulado", kind: .controller, battery: 75, clock: clock)
+            id: Self.rightID, name: "Click derecho simulado", battery: 75, periodicBattery: false, clock: clock)
     }
 
     private var all: [SimDevice] { [trainer, heartRate, left, right] }
@@ -266,6 +291,6 @@ public enum SimKeyMap {
 
     /// Botones que están en el Click izquierdo.
     public static func isLeft(_ button: ZwiftButton) -> Bool {
-        !button.isDisjoint(with: [.up, .down, .left, .right, .shiftUpLeft, .shiftDownLeft, .powerUpLeft, .onOffLeft])
+        button.isLeftSide
     }
 }

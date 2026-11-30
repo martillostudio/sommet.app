@@ -13,6 +13,8 @@ public protocol ScheduledTask: AnyObject {
 public protocol AppClock: AnyObject {
     /// Segundos desde un origen fijo; solo sirve para restar instantes.
     var now: Double { get }
+    /// Fecha y hora de ahora (para los registros que lee una persona).
+    var date: Date { get }
     /// Ejecuta `action` en el hilo principal dentro de `seconds` segundos.
     @discardableResult
     func schedule(after seconds: Double, _ action: @escaping @MainActor () -> Void) -> any ScheduledTask
@@ -24,6 +26,7 @@ public final class SystemClock: AppClock {
     public init() {}
 
     public var now: Double { ProcessInfo.processInfo.systemUptime }
+    public var date: Date { Date() }
 
     @discardableResult
     public func schedule(after seconds: Double, _ action: @escaping @MainActor () -> Void) -> any ScheduledTask {
@@ -46,13 +49,18 @@ public final class SystemClock: AppClock {
 @MainActor
 public final class ManualClock: AppClock {
     public private(set) var now: Double
+    private let origen: Date
 
     private var pending: [Pending] = []
     private var sequence = 0
 
-    public init(now: Double = 0) {
+    /// - Parameter fecha: la fecha que corresponde a `now == 0`.
+    public init(now: Double = 0, fecha: Date = Date(timeIntervalSince1970: 1_800_000_000)) {
         self.now = now
+        origen = fecha
     }
+
+    public var date: Date { origen.addingTimeInterval(now) }
 
     @discardableResult
     public func schedule(after seconds: Double, _ action: @escaping @MainActor () -> Void) -> any ScheduledTask {

@@ -349,6 +349,81 @@ struct DeviceHubTests {
         #expect(hub.devices.allSatisfy { $0.status == .disconnected })
     }
 
+    @Test("El registro apunta conexiones, pulsaciones (y ecos) y desconexiones de los mandos")
+    func registro() throws {
+        let left = UUID()
+        let right = UUID()
+        memory.save([
+            RememberedDevice(id: left, name: "Zwift Click", kind: .controller),
+            RememberedDevice(id: right, name: "Zwift Click", kind: .controller),
+        ])
+        let hub = makeHub()
+        hub.start()
+        let l = try #require(provider.made[left])
+        let r = try #require(provider.made[right])
+        l.comeUp()
+        r.comeUp()
+        r.send(.buttons(.a))
+        clock.advance(by: 0.08)
+        l.send(.buttons(.a))
+        r.send(.buttons([]))
+        l.send(.buttons([]))
+        l.send(.disconnected(error: "lejos"))
+
+        let sucesos = hub.registroMandos.entradas.map(\.suceso)
+        #expect(sucesos.filter { $0 == .conectado }.count == 2)
+        #expect(sucesos.contains(.pulsacion(.a, contada: true)))
+        #expect(sucesos.contains(.pulsacion(.a, contada: false)))
+        #expect(sucesos.contains(.desconectado(error: "lejos")))
+        // Las sueltas no se apuntan.
+        #expect(sucesos.filter { if case .pulsacion = $0 { true } else { false } }.count == 2)
+        let nombre = "Zwift Click \(left.uuidString.suffix(4))"
+        #expect(hub.registroMandos.entradas.contains { $0.mando == nombre })
+    }
+
+    @Test("Un mando que manda batería y se calla se reconecta en silencio y se mide lo que tarda")
+    func vigilante() throws {
+        let left = UUID()
+        memory.save([RememberedDevice(id: left, name: "Zwift Click", kind: .controller)])
+        let hub = makeHub()
+        hub.start()
+        let l = try #require(provider.made[left])
+        l.comeUp()
+        l.send(.battery(percent: 80))
+
+        clock.advance(by: 19)
+        #expect(l.disconnectCalls == 0)
+        clock.advance(by: 6)  // el vigilante mira cada 5 s
+        #expect(l.disconnectCalls == 1)
+        // Sigue queriéndolo: al desconectarse, se reconecta solo.
+        l.send(.disconnected(error: nil))
+        clock.advance(by: 1)
+        #expect(l.connectCalls == 2)
+        clock.advance(by: 0.5)
+        l.comeUp()
+
+        let sucesos = hub.registroMandos.entradas.map(\.suceso)
+        #expect(sucesos.contains { if case .reconexionSilenciosa = $0 { true } else { false } })
+        let recuperado = sucesos.compactMap { if case .recuperado(let t) = $0 { t } else { nil } }
+        #expect(recuperado == [1.5])
+        // Al usuario no se le dice nada.
+        #expect(hub.message == nil)
+    }
+
+    @Test("Un mando callado que no manda batería (el derecho en reposo) no se toca")
+    func vigilanteDerecho() throws {
+        let right = UUID()
+        memory.save([RememberedDevice(id: right, name: "Zwift Click", kind: .controller)])
+        let hub = makeHub()
+        hub.start()
+        let r = try #require(provider.made[right])
+        r.comeUp()
+        r.send(.buttons(.a))
+        r.send(.buttons([]))
+        clock.advance(by: 300)
+        #expect(r.disconnectCalls == 0)
+    }
+
     @Test("Pulsaciones de los dos Click sin contar los ecos")
     func botonesSinEcos() throws {
         let left = UUID()

@@ -56,6 +56,14 @@ public struct ZwiftButton: OptionSet, Hashable, Sendable {
         (.powerUpRight, "power-up dcha"), (.onOffRight, "on/off dcha"),
     ]
 
+    /// Botones del Click izquierdo (flechas, marcha −, y los «izq» del protocolo).
+    public static let leftSide: ZwiftButton = [
+        .left, .up, .right, .down, .shiftUpLeft, .shiftDownLeft, .powerUpLeft, .onOffLeft,
+    ]
+
+    /// `true` si alguno de los botones es del Click izquierdo.
+    public var isLeftSide: Bool { !isDisjoint(with: Self.leftSide) }
+
     /// Nombres legibles de los botones incluidos, en orden fijo.
     public var names: [String] {
         Self.names.filter { contains($0.0) }.map(\.1)

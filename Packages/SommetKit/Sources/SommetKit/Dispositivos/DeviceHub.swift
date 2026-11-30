@@ -52,6 +52,8 @@ public final class DeviceHub {
     public private(set) var trainerTarget: TrainerTarget?
     /// Aviso para el usuario (qué pasa y qué hacer). `nil` si no hay nada que decir.
     public private(set) var message: String?
+    /// Lo que han hecho los mandos (F2.4): pulsaciones, ecos, conexiones y reconexiones silenciosas.
+    public private(set) var registroMandos = RegistroMandos()
 
     /// El rodillo está (true) o deja de estar (false) listo y con control: la sesión se pausa o reanuda.
     @ObservationIgnored public var onTrainerAvailabilityChanged: (@MainActor (Bool) -> Void)?
@@ -77,17 +79,28 @@ public final class DeviceHub {
     @ObservationIgnored private var retries: [UUID: any ScheduledTask] = [:]
     @ObservationIgnored private var buttons = ZwiftButtonAggregator<UUID>()
     @ObservationIgnored private var wasTrainerAvailable = false
+    @ObservationIgnored private var vigilante: VigilanteMandos
+    @ObservationIgnored private var vigilancia: (any ScheduledTask)?
+    /// Botones que cada mando tenía pulsados (para apuntar solo las pulsaciones nuevas).
+    @ObservationIgnored private var pulsadosPorMando: [UUID: ZwiftButton] = [:]
+    /// Instante en que empezó la reconexión silenciosa de cada mando.
+    @ObservationIgnored private var reconexionesEnCurso: [UUID: Double] = [:]
+
+    /// Cada cuánto mira el vigilante si algún mando se ha quedado callado.
+    public static let intervaloVigilancia: Double = 5
 
     public init(
         provider: any DeviceProvider,
         memory: any DeviceMemory,
         clock: any AppClock,
-        backoff: ReconnectionBackoff = ReconnectionBackoff()
+        backoff: ReconnectionBackoff = ReconnectionBackoff(),
+        silencioMaximoMandos: Double = 20
     ) {
         self.provider = provider
         self.memory = memory
         self.clock = clock
         self.backoff = backoff
+        vigilante = VigilanteMandos(silencioMaximo: silencioMaximoMandos)
         provider.onDiscovered = { [weak self] found in self?.handleDiscovered(found) }
     }
 
@@ -98,6 +111,11 @@ public final class DeviceHub {
         for remembered in memory.load() where !live.keys.contains(remembered.id) {
             add(remembered)
         }
+        if vigilancia == nil { programarVigilancia() }
+    }
+
+    public func borrarRegistroMandos() {
+        registroMandos.borrar()
     }
 
     public func startScan() {
@@ -127,6 +145,8 @@ public final class DeviceHub {
 
     /// Desconecta todo sin olvidarlo (p. ej. al pasar a modo demo). Nada se reconecta solo.
     public func stop() {
+        vigilancia?.cancel()
+        vigilancia = nil
         if isScanning { stopScan() }
         for id in Array(live.keys) {
             disconnect(id)
@@ -161,6 +181,9 @@ public final class DeviceHub {
         live[id] = nil
         attempts[id] = nil
         buttons.remove(source: id)
+        vigilante.olvidar(id)
+        pulsadosPorMando[id] = nil
+        reconexionesEnCurso[id] = nil
         devices.removeAll { $0.id == id }
         memory.save(memory.load().filter { $0.id != id })
         refreshTrainerAvailability()
@@ -209,6 +232,13 @@ public final class DeviceHub {
             attempts[id] = 0
             update(id) { $0.status = .connected }
             log.notice("«\(entry.name, privacy: .public)» listo")
+            if entry.kind == .controller {
+                apuntar(.conectado, entry)
+                vigilante.actividad(id, en: clock.now)
+                if let inicio = reconexionesEnCurso.removeValue(forKey: id) {
+                    apuntar(.recuperado(tras: clock.now - inicio), entry)
+                }
+            }
             if entry.kind == .trainer, let trainerTarget, let trainer = live[id] as? any TrainerDevice {
                 trainer.apply(trainerTarget)
             }
@@ -216,6 +246,8 @@ public final class DeviceHub {
         case .disconnected(let error):
             log.notice("«\(entry.name, privacy: .public)» desconectado: \(error ?? "sin error", privacy: .public)")
             buttons.remove(source: id)
+            pulsadosPorMando[id] = nil
+            if entry.kind == .controller { apuntar(.desconectado(error: error), entry) }
             if entry.kind == .trainer { bikeData = IndoorBikeData() }
             if entry.kind == .heartRate { heartRateBpm = nil }
             if wanted.contains(id) {
@@ -226,6 +258,10 @@ public final class DeviceHub {
             }
 
         case .battery(let percent):
+            if entry.kind == .controller {
+                vigilante.bateria(id, en: clock.now)
+                if entry.batteryPercent != percent { apuntar(.bateria(percent), entry) }
+            }
             update(id) { $0.batteryPercent = percent }
 
         case .trainerData(let data):
@@ -241,7 +277,14 @@ public final class DeviceHub {
             heartRateBpm = measurement.reading
 
         case .buttons(let pressed):
+            vigilante.actividad(id, en: clock.now)
             let counted = buttons.update(source: id, pressed: pressed, at: clock.now)
+            let nuevos = pressed.subtracting(pulsadosPorMando[id] ?? [])
+            pulsadosPorMando[id] = pressed
+            for bit in 0..<32 {
+                let boton = ZwiftButton(rawValue: 1 << bit)
+                if nuevos.contains(boton) { apuntar(.pulsacion(boton, contada: counted.contains(boton)), entry) }
+            }
             if !counted.isEmpty {
                 onButtonPress?(counted)
             }
@@ -260,6 +303,36 @@ public final class DeviceHub {
             log.notice("\(notice.message, privacy: .public)")
         case .commandRejected:
             log.notice("\(notice.message, privacy: .public)")
+        }
+    }
+
+    // MARK: Mandos
+
+    private func apuntar(_ suceso: RegistroMandos.Suceso, _ entry: DeviceEntry) {
+        let nombre = "\(entry.name) \(entry.id.uuidString.suffix(4))"
+        registroMandos.apuntar(suceso, mando: nombre, fecha: clock.date, instante: clock.now)
+    }
+
+    /// Mira cada pocos segundos si algún mando que manda batería se ha quedado callado
+    /// (el Click izquierdo puede bloquearse para apps que no son Zwift) y lo reconecta sin avisar.
+    private func programarVigilancia() {
+        vigilancia = clock.schedule(after: Self.intervaloVigilancia) { [weak self] in
+            guard let self else { return }
+            self.vigilar()
+            self.programarVigilancia()
+        }
+    }
+
+    private func vigilar() {
+        let conectados = Set(devices.filter { $0.kind == .controller && $0.status == .connected }.map(\.id))
+        for (id, silencio) in vigilante.silenciosos(en: clock.now, conectados: conectados) {
+            guard let entry = devices.first(where: { $0.id == id }), let device = live[id] else { continue }
+            log.notice("«\(entry.name, privacy: .public)» lleva \(Int(silencio)) s sin noticias: lo reconecto")
+            apuntar(.reconexionSilenciosa(silencio: silencio), entry)
+            reconexionesEnCurso[id] = clock.now
+            vigilante.actividad(id, en: clock.now)
+            // Sigue en `wanted`: al llegar la desconexión, se reconecta solo con la espera de siempre.
+            device.disconnect()
         }
     }
 

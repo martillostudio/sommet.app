@@ -42,6 +42,25 @@ struct MapaBotonesTests {
         #expect(try JSONDecoder().decode(MapaBotones.self, from: data) == m)
     }
 
+    @Test("Respaldo: marchas, pausa y saltar también en el Click derecho")
+    func respaldo() {
+        let m = MapaBotones.respaldoDerecho
+        for accion in [AccionMando.marchaMas, .marchaMenos, .pausa, .saltarIntervalo] {
+            #expect(m.botones(de: accion).contains { !$0.isLeftSide }, "\(accion) no está en el derecho")
+        }
+        // Lo del izquierdo sigue funcionando si el izquierdo responde.
+        #expect(m.accion(para: .shiftDownLeft) == .marchaMenos)
+        #expect(m.accion(para: .z) == .marchaMenos)
+    }
+
+    @Test("Lado de cada botón")
+    func ladoBoton() {
+        #expect(ZwiftButton.left.isLeftSide)
+        #expect(ZwiftButton.shiftDownLeft.isLeftSide)
+        #expect(!ZwiftButton.a.isLeftSide)
+        #expect(!ZwiftButton.shiftUpRight.isLeftSide)
+    }
+
     @Test("Cada acción tiene nombre en español")
     func nombres() {
         #expect(AccionMando.saltarIntervalo.nombre == "Saltar intervalo")

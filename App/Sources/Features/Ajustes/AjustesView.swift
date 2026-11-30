@@ -135,7 +135,63 @@ struct DispositivosAjustes: View {
                     Button("Emparejar") { hub.pair(d) }.buttonStyle(.primario)
                 }
             }
+
+            RegistroMandosView()
+                .padding(.top, Espacio.e4)
         }
+    }
+}
+
+/// Registro de los mandos (prueba larga del Click izquierdo): resumen y texto para compartir.
+struct RegistroMandosView: View {
+    @Environment(Entorno.self) private var entorno
+
+    var body: some View {
+        let hub = entorno.hub
+        let registro = hub.registroMandos
+        VStack(alignment: .leading, spacing: Espacio.e3) {
+            Text("Registro de los mandos").estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
+            if registro.entradas.isEmpty {
+                Text("Aún no hay nada. Aquí queda cada pulsación, conexión y desconexión de los Click.")
+                    .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+            }
+            ForEach(registro.resumen, id: \.mando) { r in
+                VStack(alignment: .leading, spacing: Espacio.e1) {
+                    Text(r.mando + (r.esIzquierdo ? " · izquierdo" : "")).estilo(.texto).foregroundStyle(Paleta.texto)
+                    Text(detalle(r)).estilo(.etiqueta).foregroundStyle(Paleta.textoSecundario)
+                }
+            }
+            if !registro.entradas.isEmpty {
+                HStack(spacing: Espacio.e3) {
+                    Button("Copiar registro") { copiar(registro.texto()) }.buttonStyle(.secundario)
+                    ShareLink(item: registro.texto(), subject: Text("Registro de los mandos")) {
+                        Text("Compartir")
+                    }
+                    .buttonStyle(.secundario)
+                    Button("Borrar") { hub.borrarRegistroMandos() }.buttonStyle(.secundario)
+                }
+            }
+        }
+    }
+
+    private func detalle(_ r: RegistroMandos.Resumen) -> String {
+        var partes = [
+            "\(r.pulsaciones) pulsaciones", "\(r.ecos) ecos", "\(r.desconexiones) desconexiones",
+            "\(r.reconexionesSilenciosas) reconexiones",
+        ]
+        if let media = r.recuperacionMedia {
+            partes.append("vuelve en \(Formato.decimal(media, cifras: 1)) s")
+        }
+        return partes.joined(separator: " · ")
+    }
+
+    private func copiar(_ texto: String) {
+        #if os(macOS)
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(texto, forType: .string)
+        #else
+            UIPasteboard.general.string = texto
+        #endif
     }
 }
 
@@ -223,9 +279,22 @@ struct BotonesAjustes: View {
                 }
                 Filete()
             }
-            Button("Volver a los de siempre") { preferencias.mapaBotones = .porDefecto }
-                .buttonStyle(.secundario)
-                .padding(.top, Espacio.e4)
+            VStack(alignment: .leading, spacing: Espacio.e2) {
+                SelectorOpciones(
+                    [
+                        (MapaBotones.porDefecto, "Los de siempre"),
+                        (MapaBotones.respaldoDerecho, "Respaldo: todo en el derecho"),
+                    ],
+                    seleccion: Binding(
+                        get: { preferencias.mapaBotones }, set: { preferencias.mapaBotones = $0 })
+                )
+                .frame(maxWidth: 480)
+                Text(
+                    "Si el Click izquierdo deja de responder, el respaldo pone también en el derecho bajar marcha (Z)."
+                )
+                .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+            }
+            .padding(.top, Espacio.e4)
         }
     }
 }

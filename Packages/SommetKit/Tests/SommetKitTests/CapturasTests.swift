@@ -24,6 +24,18 @@ struct CapturasTests {
         #expect(try ZwiftClickMessage(parsing: raw) == .other(opcode: 0xFF, payload: Array(raw.dropFirst())))
     }
 
+    // MARK: Banda de pecho Magene «63507-1» — 30-nov
+
+    @Test("Banda Magene sin contacto con la piel: 0 ppm, sin lectura y RR vacío (30-nov)")
+    func mageneSinContacto() throws {
+        // flags 0x14: pulso en 8 bits, sensor de contacto sin contacto, trae RR; RR = 0 (no es un latido).
+        let m = try HeartRateMeasurement(parsing: bytes("14 00 00 00"))
+        #expect(m.bpm == 0)
+        #expect(m.skinContact == false)
+        #expect(m.reading == nil)
+        #expect(m.rrIntervals.isEmpty)
+    }
+
     @Test("Click izquierdo: A y ← en el mismo mensaje, mapa 0xFFFFFFEE (19-nov)")
     func clickDosBotones() {
         var agg = ZwiftButtonAggregator<Int>()
