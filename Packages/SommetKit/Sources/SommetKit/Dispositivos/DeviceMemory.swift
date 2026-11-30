@@ -14,7 +14,7 @@ public struct RememberedDevice: Codable, Equatable, Sendable {
     }
 }
 
-/// Dónde se guardan los dispositivos recordados. En F2.6 pasa a SwiftData (`DispositivoRecordado`).
+/// Dónde se guardan los dispositivos recordados (en la app, `SwiftDataDeviceMemory`).
 @MainActor
 public protocol DeviceMemory: AnyObject {
     func load() -> [RememberedDevice]
@@ -32,25 +32,4 @@ public final class InMemoryDeviceMemory: DeviceMemory {
 
     public func load() -> [RememberedDevice] { devices }
     public func save(_ devices: [RememberedDevice]) { self.devices = devices }
-}
-
-/// Provisional hasta F2.6: JSON en las preferencias (no son secretos).
-@MainActor
-public final class UserDefaultsDeviceMemory: DeviceMemory {
-    private let defaults: UserDefaults
-    private let key: String
-
-    public init(defaults: UserDefaults = .standard, key: String = "dispositivosRecordados") {
-        self.defaults = defaults
-        self.key = key
-    }
-
-    public func load() -> [RememberedDevice] {
-        guard let data = defaults.data(forKey: key) else { return [] }
-        return (try? JSONDecoder().decode([RememberedDevice].self, from: data)) ?? []
-    }
-
-    public func save(_ devices: [RememberedDevice]) {
-        defaults.set(try? JSONEncoder().encode(devices), forKey: key)
-    }
 }
