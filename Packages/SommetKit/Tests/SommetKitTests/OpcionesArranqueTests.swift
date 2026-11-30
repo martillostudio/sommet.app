@@ -22,3 +22,18 @@ struct OpcionesArranqueTests {
         #expect(opciones.modoDemo == false)
     }
 }
+
+@Suite("Opciones de arranque: captura")
+struct OpcionesCapturaTests {
+    @Test("-captura activa el modo captura")
+    func captura() {
+        let opciones = OpcionesArranque(argumentos: ["Sommet", "-captura"])
+        #expect(opciones.modoCaptura)
+        #expect(opciones.modoDemo == false)
+    }
+
+    @Test("Por defecto no captura")
+    func porDefecto() {
+        #expect(OpcionesArranque(argumentos: ["Sommet"]).modoCaptura == false)
+    }
+}

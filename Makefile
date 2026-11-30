@@ -10,7 +10,7 @@ APP      := $(DERIVED)/Build/Products/Debug/Sommet.app
 PAQUETE  := Packages/SommetKit
 FUENTES  := App/Sources $(PAQUETE)/Package.swift $(PAQUETE)/Sources $(PAQUETE)/Tests
 
-.PHONY: help test project build build-ios run demo logs lint format clean
+.PHONY: help test project build build-ios run demo captura capturas logs lint format clean
 
 help:            ## Lista los comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -37,6 +37,16 @@ run: build       ## Regenera, compila y abre la app de Mac
 demo: build      ## Abre la app en modo demo (dispositivos simulados)
 	@pkill -x Sommet 2>/dev/null || true
 	open $(APP) --args -demo
+
+captura: build   ## Abre la app en modo captura: conecta rodillo y mandos y apunta cada mensaje en bruto
+	@pkill -x Sommet 2>/dev/null || true
+	open $(APP) --args -captura
+	@echo "Pedalea y pulsa todos los botones de los dos mandos unos 3 minutos; luego: make capturas"
+
+capturas:        ## Guarda en build/capturas.txt lo capturado en la última hora
+	@mkdir -p build
+	/usr/bin/log show --last 1h --style compact --predicate 'subsystem == "app.sommet" AND category == "bluetooth"' > build/capturas.txt
+	@echo "$$(grep -c 'CAPTURA' build/capturas.txt) mensajes en build/capturas.txt"
 
 logs:            ## Logs en vivo del subsistema app.sommet
 	/usr/bin/log stream --style compact --level debug --predicate 'subsystem == "app.sommet"'
