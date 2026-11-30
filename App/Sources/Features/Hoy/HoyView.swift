@@ -9,16 +9,18 @@ struct HoyView: View {
 
     var body: some View {
         Pantalla("Hoy") {
+            let w = Ejemplos.workout
             VStack(alignment: .leading, spacing: Espacio.e2) {
                 Text("Entreno de hoy · ejemplo").estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
-                CifraProtagonista(Medida(valor: "65", unidad: "min"))
+                CifraProtagonista(Medida(valor: "\(w.durationSeconds / 60)", unidad: "min"))
             }
 
             Tarjeta {
                 VStack(alignment: .leading, spacing: Espacio.e4) {
                     VStack(alignment: .leading, spacing: Espacio.e1) {
-                        Text("Sweet spot 2×20").estilo(.titulo).foregroundStyle(Paleta.texto)
-                        Text("65 min · TSS 72").estilo(.etiqueta).foregroundStyle(Paleta.textoSecundario)
+                        Text(w.name).estilo(.titulo).foregroundStyle(Paleta.texto)
+                        Text("\(w.shortDescription) · TSS \(Int(w.tss.rounded()))")
+                            .estilo(.etiqueta).foregroundStyle(Paleta.textoSecundario)
                     }
                     PerfilEtapa(
                         PerfilBarras(tramos: Ejemplos.entreno, barras: 48),
