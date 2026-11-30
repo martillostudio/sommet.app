@@ -1,5 +1,6 @@
 import SommetBluetooth
 import SommetData
+import SommetDesign
 import SommetKit
 import SwiftData
 import os
@@ -8,6 +9,7 @@ import os
 @MainActor
 final class Entorno {
     let contenedor: ModelContainer
+    let opciones: OpcionesArranque
     let hub: DeviceHub?
     /// Solo en modo demo: para mandar pulsaciones desde el teclado.
     let simulados: SimDeviceProvider?
@@ -17,8 +19,10 @@ final class Entorno {
     private let log = Registro.logger(.app)
 
     init(opciones: OpcionesArranque) {
+        self.opciones = opciones
+        Fuentes.registrar()
         // El modo demo no toca los datos de verdad: todo en memoria.
-        contenedor = Self.abrirAlmacen(enMemoria: opciones.modoDemo || opciones.modoCaptura)
+        contenedor = Self.abrirAlmacen(enMemoria: opciones.modoDemo || opciones.modoCaptura || opciones.modoGaleria)
         let context = contenedor.mainContext
         do {
             try ConfiguracionInicial.crearSiFalta(en: context)

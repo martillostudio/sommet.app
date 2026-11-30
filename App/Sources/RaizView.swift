@@ -8,7 +8,8 @@ struct RaizView: View {
     var tecla: ((String) -> Bool)?
 
     var body: some View {
-        Paleta.fondo.color
+        Rectangle()
+            .fill(Paleta.fondo)
             .ignoresSafeArea()
             #if os(macOS)
                 .frame(minWidth: 640, minHeight: 420)
