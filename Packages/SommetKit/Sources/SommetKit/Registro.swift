@@ -12,6 +12,7 @@ public enum Registro {
         case datos
         case diseno
         case conectores
+        case dispositivos
         case fit
     }
 
