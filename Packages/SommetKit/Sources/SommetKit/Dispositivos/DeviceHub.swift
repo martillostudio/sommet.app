@@ -247,7 +247,10 @@ public final class DeviceHub {
             log.notice("«\(entry.name, privacy: .public)» desconectado: \(error ?? "sin error", privacy: .public)")
             buttons.remove(source: id)
             pulsadosPorMando[id] = nil
-            if entry.kind == .controller { apuntar(.desconectado(error: error), entry) }
+            if entry.kind == .controller {
+                apuntar(.desconectado(error: error), entry)
+                vigilante.desconectado(id)
+            }
             if entry.kind == .trainer { bikeData = IndoorBikeData() }
             if entry.kind == .heartRate { heartRateBpm = nil }
             if wanted.contains(id) {

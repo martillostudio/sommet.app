@@ -88,20 +88,38 @@ struct VigilanteMandosTests {
     let izq = UUID()
     let dcha = UUID()
 
-    @Test("Solo vigila a los que mandan la batería; avisa tras N s de silencio")
+    @Test("Solo vigila a los que mandan la batería periódicamente; avisa tras N s de silencio")
     func silencio() {
         var v = VigilanteMandos(silencioMaximo: 20)
+        v.bateria(izq, en: -5)
         v.bateria(izq, en: 0)
-        v.actividad(dcha, en: 0)  // el derecho no manda batería en reposo: no se vigila
+        v.bateria(dcha, en: 0)  // el derecho la manda una vez al conectar y luego calla: no se vigila
         #expect(v.silenciosos(en: 19.9, conectados: [izq, dcha]).isEmpty)
         let s = v.silenciosos(en: 20.5, conectados: [izq, dcha])
         #expect(s.map(\.id) == [izq])
         #expect(s.first?.silencio == 20.5)
     }
 
+    @Test("Una sola batería al conectar no basta para vigilarlo")
+    func unaSolaBateria() {
+        var v = VigilanteMandos(silencioMaximo: 20)
+        v.bateria(dcha, en: 0)
+        #expect(v.silenciosos(en: 300, conectados: [dcha]).isEmpty)
+    }
+
+    @Test("Al desconectarse se vuelve a contar: dos baterías en conexiones distintas no bastan")
+    func porConexion() {
+        var v = VigilanteMandos(silencioMaximo: 20)
+        v.bateria(dcha, en: 0)
+        v.desconectado(dcha)
+        v.bateria(dcha, en: 30)
+        #expect(v.silenciosos(en: 300, conectados: [dcha]).isEmpty)
+    }
+
     @Test("Cualquier noticia (botones o batería) reinicia la cuenta")
     func actividad() {
         var v = VigilanteMandos(silencioMaximo: 20)
+        v.bateria(izq, en: -5)
         v.bateria(izq, en: 0)
         v.actividad(izq, en: 15)
         #expect(v.silenciosos(en: 30, conectados: [izq]).isEmpty)
@@ -111,6 +129,7 @@ struct VigilanteMandosTests {
     @Test("No vigila a los que no están conectados ni a los olvidados")
     func noConectados() {
         var v = VigilanteMandos(silencioMaximo: 20)
+        v.bateria(izq, en: -5)
         v.bateria(izq, en: 0)
         #expect(v.silenciosos(en: 60, conectados: []).isEmpty)
         v.olvidar(izq)

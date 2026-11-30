@@ -1,0 +1,84 @@
+# Pruebas pendientes
+
+Lo que falta probar a mano para cerrar la **Fase 2** (y lo adelantado de la Fase 3). Cada prueba dice qué hacer, qué deberías ver y qué pasarle a Claude Code. Marca `[x]` al hacerla.
+
+**Antes de empezar**
+
+- Instala la versión de prueba: `make instalar` (queda en `/Applications/Sommet.app`; ábrela desde Launchpad o Spotlight como cualquier app). Usa los mismos datos que `make run`.
+- Para mirar el log mientras pruebas: `make logs` en una terminal.
+- Si algo falla: copia lo que salga en `make logs` (o `make capturas`, en las pruebas de captura) y pásalo.
+
+---
+
+## Sin rodillo (se puede hacer ya)
+
+### 1. Primera configuración · F2.7
+- [ ] Abre la app. Debe salir la **primera configuración** (si ya la hiciste, `defaults delete app.sommet.Sommet primeraConfiguracionHecha` y vuelve a abrirla).
+- [ ] Perfil: escribe el peso con coma («70,5»). Prueba un **FTP de 900**: debe salir un aviso que dice qué hacer. Pon tu FTP real y sigue.
+- [ ] Bici: elige el desarrollo de la Grizl (**Shimano GRX 1×12 · 40 · 10-51**) y llámala como quieras.
+- [ ] Dispositivos: «Empezar a usar SOMMET» sin emparejar nada.
+- [ ] Cierra y abre la app: no vuelve a salir la primera configuración y **Ajustes → Perfil** tiene lo que escribiste.
+- Pásame: si el cassette de la Grizl es de verdad el **10-51** (si no, cuál).
+
+### 2. Navegación y tema · F2.7
+- [ ] Recorre **Hoy, Entrenar, Plan, Historial y Ajustes** por la barra lateral.
+- [ ] Ajustes → Apariencia → **Noche**: toda la app cambia al momento (fondo casi negro, nunca negro puro). Vuelve a **Automático**.
+- [ ] Ajustes → Apariencia → Color de la señal → **Hielo**: la barra de «ESTÁS AQUÍ» pasa a azul.
+
+### 3. Modo demo y mandos con el teclado · F2.3, F2.4, F2.7
+- [ ] Ajustes → Modo demo → activa **Dispositivos simulados**. Arriba sale «DEMO» y los cuatro aparatos.
+- [ ] Haz clic en la ventana y pulsa `A`, `+`, `-` y las flechas. En `make logs`: «Botón: A → Pausa», «Botón: marcha+ dcha → Marcha más dura»… **una sola vez** cada una.
+- [ ] Pulsa `X` (bloquea el Click izquierdo simulado). Unos 20–25 s después, en el log: «lleva N s sin noticias: lo reconecto». Pulsa una flecha: llega.
+- [ ] Ajustes → Dispositivos → Registro de los mandos: aparece la reconexión silenciosa. Prueba «Copiar registro».
+- [ ] Hoy → **Empezar**: se abre la ventana de rodaje con potencia, cadencia y pulso en vivo.
+- [ ] Desactiva el modo demo al terminar.
+
+### 4. Vista minimizada · F2.8
+- [ ] Con el modo demo activado, en la ventana de rodaje → **Ventana flotante**: ventana pequeña con el entreno de ejemplo avanzando.
+- [ ] Pon otra app a pantalla completa (p. ej. YouTube en Safari): la ventana flotante **sigue encima**.
+- [ ] Prueba también **Barra fina**.
+- Pásame: cuál te gusta más (la elección definitiva, mejor después de rodar con ellas).
+
+### 5. Entrenos e importar .zwo · F3.5
+- [ ] Entrenar: biblioteca por tipos con perfil, duración y TSS. Abre uno: detalle con explicación y tramos.
+- [ ] **Importar .zwo**: elige uno exportado de Zwift, MyWhoosh o intervals.icu. Aparece en «Importados».
+
+### 6. Banda de pecho · F2.2
+- [ ] Moja bien los electrodos y póntela. Desconéctala del reloj y del móvil si los tienes cerca.
+- [ ] `make captura` 1 minuto y luego `make capturas`. En `build/capturas.txt` deberían salir líneas `CAPTURA ← 2A37 … [16 …]` con «→ 72 ppm · contacto true».
+- Pásame: `build/capturas.txt` (o dime que está y lo leo).
+
+---
+
+## Con el rodillo (cierra la Fase 2)
+
+Se puede hacer todo en una tarde: primero la captura (5 min), luego el rodaje de prueba con el Kickr y por último los 30 min de los Click.
+
+### 7. Captura de bytes reales · F2.1, F2.2
+- [ ] Enciende el Kickr, despierta los dos Click y ponte la banda. Cierra Zwift y MyWhoosh.
+- [ ] `make captura` y pedalea suave **unos 3 minutos**. La app cambia sola: llano → **ERG 120 W** (30 s) → **SIM 3 %** (60 s) → **SIM −2 %** (90 s) → llano (120 s). Debes notar cada cambio.
+- [ ] Mientras tanto, pulsa **todos los botones** de los dos mandos, uno a uno, alguno dos veces seguidas.
+- [ ] Cierra la app y `make capturas`: «N mensajes en build/capturas.txt» (cientos).
+- [ ] Opcional: abre Zwift, deja que coja el rodillo y repite `make captura` (para capturar «otra app tiene el control»).
+- Pásame: dime que está `build/capturas.txt`.
+
+### 8. Reconexión del Kickr · F2.3
+- [ ] En la app (sin modo demo): Ajustes → Dispositivos → **Buscar dispositivos** y empareja el Kickr, los dos Click y la banda.
+- [ ] Hoy → Empezar. Pedalea. **Apaga el Kickr** (desenchúfalo) y vuelve a encenderlo.
+- [ ] Debe volver solo en **menos de 10 s** (arriba, el icono del rodillo vuelve a negro; en el log «Rodillo disponible»).
+- [ ] Con Zwift abierto y controlando el rodillo, la app debe decir: «Cierra Zwift o MyWhoosh: el rodillo ya tiene otra app al mando».
+
+### 9. Click izquierdo, 30 minutos · F2.4
+- [ ] **a)** Sin abrir Zwift antes: 30 min con SOMMET abierto, pulsando algún botón de vez en cuando (mejor pedaleando). Al acabar, Ajustes → Dispositivos → **Copiar registro** y pégamelo.
+- [ ] **b)** Abre Zwift, conecta los Click, ciérralo. En SOMMET, **Borrar** el registro y repite los 30 min. Copia el registro otra vez.
+- Pásame: los dos registros.
+
+### 10. Elegir la vista minimizada · F2.8
+- [ ] Rueda un rato con cada una (Mac: flotante y barra; iPad si lo pruebas: imagen en imagen y barra).
+- Pásame: la elegida.
+
+---
+
+## Lo que no hace falta probar todavía
+
+Entrenar de verdad con SOMMET (ERG por bloques, marchas, guardar la sesión, subir a intervals.icu) llega en la Fase 3 cuando la Fase 2 esté cerrada.
