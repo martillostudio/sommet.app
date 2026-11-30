@@ -1,7 +1,7 @@
 import Foundation
 import SommetKit
 
-/// Modo captura (`make captura`): conecta solo el rodillo y los Zwift Click, recorre una
+/// Modo captura (`make captura`): conecta solo el rodillo, los Zwift Click y la banda de pecho, recorre una
 /// secuencia corta de SIM y ERG y apunta en el log **cada mensaje en bruto**:
 ///
 ///     CAPTURA ← 2AD2 «KICKR CORE 7A53» [44 02 …]
@@ -19,13 +19,14 @@ public final class BluetoothCapture {
         (120, .flat),
     ]
 
-    private let central = BluetoothCentral(services: [FTMSUUID.service, ZwiftClickUUID.service])
+    private let central = BluetoothCentral(services: [FTMSUUID.service, ZwiftClickUUID.service, HeartRateUUID.service])
     private let log = Registro.logger(.bluetooth)
     private let now: @MainActor () -> Double
 
     private var kinds: [UUID: DeviceKind] = [:]
     private var trainer: UUID?
     private var controllers: Set<UUID> = []
+    private var heartRate: UUID?
     private var ftms = FTMSController()
     private var buttons = ZwiftButtonAggregator<UUID>()
     private var sequenceTask: Task<Void, Never>?
@@ -37,7 +38,9 @@ public final class BluetoothCapture {
     }
 
     public func start() {
-        log.notice("Captura: busco el rodillo y los Zwift Click. Pedalea y pulsa todos los botones de los dos mandos.")
+        log.notice(
+            "Captura: busco el rodillo, los Zwift Click y la banda. Pedalea y pulsa todos los botones de los dos mandos."
+        )
         if central.power == .on { startScanning() }
     }
 
@@ -100,6 +103,7 @@ public final class BluetoothCapture {
     private static let subscribed: Set<String> = [
         FTMSUUID.indoorBikeData, FTMSUUID.controlPoint, FTMSUUID.machineStatus,
         ZwiftClickUUID.async, ZwiftClickUUID.syncTX,
+        HeartRateUUID.measurement,
     ]
 
     private func startScanning() {
@@ -117,6 +121,8 @@ public final class BluetoothCapture {
             trainer = ad.id
         case .controller:
             controllers.insert(ad.id)
+        case .heartRate where heartRate == nil:
+            heartRate = ad.id
         default:
             return
         }
@@ -159,6 +165,13 @@ public final class BluetoothCapture {
                 let status = try MachineStatus(parsing: bytes)
                 log.notice("  → estado: \(status.description, privacy: .public)")
                 if let notice = ftms.receive(status) { log.notice("  → \(notice.message, privacy: .public)") }
+
+            case HeartRateUUID.measurement:
+                let m = try HeartRateMeasurement(parsing: bytes)
+                let rr = m.rrIntervals.map { String(format: "%.3f", $0) }.joined(separator: ", ")
+                log.notice(
+                    "  → \(m.reading.map { "\($0) ppm" } ?? "sin lectura", privacy: .public) · contacto \(String(describing: m.skinContact), privacy: .public) · RR [\(rr, privacy: .public)]"
+                )
 
             case ZwiftClickUUID.async, ZwiftClickUUID.syncTX:
                 switch try ZwiftClickMessage(parsing: bytes) {

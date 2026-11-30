@@ -220,7 +220,7 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 |---|---|---|
 | F2.0 Proyecto y herramientas | ✅ | PR #1. CI en verde (tests, formato, macOS e iOS). `.xcodeproj` generado, no versionado. |
 | F2.1 Migrar lógica | ⏳ | Lógica y tests migrados. Falta una captura real con `make captura` para los tests de bytes reales. |
-| F2.2 Pulsómetro | ☐ | |
+| F2.2 Pulsómetro | ⏳ | Parser con tests (8/16 bits, contacto, energía, RR). Falta ver la banda en el log con `make captura`. |
 | F2.3 Dispositivos y reconexión | ☐ | |
 | F2.4 Prueba larga Click izquierdo | ☐ | |
 | F2.5 Sistema de diseño | ☐ | |
