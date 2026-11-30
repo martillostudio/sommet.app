@@ -1,3 +1,4 @@
+import SommetDesign
 import SommetKit
 import SwiftData
 import SwiftUI
@@ -15,7 +16,11 @@ struct SommetApp: App {
 
     var body: some Scene {
         WindowGroup("SOMMET") {
-            RaizView(tecla: tecla)
+            if entorno.opciones.modoGaleria {
+                GaleriaView()
+            } else {
+                RaizView(tecla: tecla)
+            }
         }
         .modelContainer(entorno.contenedor)
         #if os(macOS)

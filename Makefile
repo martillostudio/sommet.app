@@ -10,7 +10,7 @@ APP      := $(DERIVED)/Build/Products/Debug/Sommet.app
 PAQUETE  := Packages/SommetKit
 FUENTES  := App/Sources $(PAQUETE)/Package.swift $(PAQUETE)/Sources $(PAQUETE)/Tests
 
-.PHONY: help test project build build-ios run demo captura capturas logs lint format clean
+.PHONY: help test project build build-ios run demo galeria galeria-png captura capturas logs lint format clean
 
 help:            ## Lista los comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -37,6 +37,15 @@ run: build       ## Regenera, compila y abre la app de Mac
 demo: build      ## Abre la app en modo demo (dispositivos simulados)
 	@pkill -x Sommet 2>/dev/null || true
 	open $(APP) --args -demo
+
+galeria: build   ## Abre la galería de componentes de marca (día y noche)
+	@pkill -x Sommet 2>/dev/null || true
+	open $(APP) --args -galeria
+
+galeria-png:     ## Guarda la galería como imagen en build/galeria.png (sin abrir la app)
+	@mkdir -p build
+	cd $(PAQUETE) && SOMMET_GALERIA_PNG=$(CURDIR)/build/galeria.png swift test --filter GaleriaTests
+	@echo "Galería en build/galeria.png"
 
 captura: build   ## Abre la app en modo captura: conecta rodillo y mandos y apunta cada mensaje en bruto
 	@pkill -x Sommet 2>/dev/null || true

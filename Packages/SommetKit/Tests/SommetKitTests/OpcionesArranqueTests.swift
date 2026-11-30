@@ -37,3 +37,12 @@ struct OpcionesCapturaTests {
         #expect(OpcionesArranque(argumentos: ["Sommet"]).modoCaptura == false)
     }
 }
+
+@Suite("Opciones de arranque: galería")
+struct OpcionesGaleriaTests {
+    @Test("-galeria abre la galería")
+    func galeria() {
+        #expect(OpcionesArranque(argumentos: ["Sommet", "-galeria"]).modoGaleria)
+        #expect(OpcionesArranque(argumentos: ["Sommet"]).modoGaleria == false)
+    }
+}
