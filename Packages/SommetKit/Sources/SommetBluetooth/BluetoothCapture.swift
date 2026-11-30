@@ -108,13 +108,26 @@ public final class BluetoothCapture {
 
     private func startScanning() {
         central.scan()
-        for ad in central.connectedToSystem(withService: ZwiftClickUUID.service) {
-            discovered(ad)
+        // Lo que ya está conectado al sistema (por otra app o por macOS) no se anuncia: se pide aparte.
+        for service in [ZwiftClickUUID.service, HeartRateUUID.service, FTMSUUID.service] {
+            for ad in central.connectedToSystem(withService: service) {
+                log.notice(
+                    "Ya conectado al sistema: «\(ad.name ?? "?", privacy: .public)» (\(service, privacy: .public))")
+                discovered(ad)
+            }
         }
     }
 
+    /// Todo lo que se ve al escanear, una vez por aparato (para diagnosticar lo que no se reconoce).
+    private var seen: Set<UUID> = []
+
     private func discovered(_ ad: Advertisement) {
         let kind = DeviceKind(name: ad.name, advertisedServices: ad.services)
+        if seen.insert(ad.id).inserted {
+            log.notice(
+                "Visto «\(ad.name ?? "sin nombre", privacy: .public)» [\(ad.id.uuidString.suffix(4), privacy: .public)] RSSI \(ad.rssi) servicios \(ad.services.joined(separator: ","), privacy: .public) → \(kind.displayName, privacy: .public)"
+            )
+        }
         guard kinds[ad.id] == nil else { return }
         switch kind {
         case .trainer where trainer == nil:
