@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Escrito para los tests de SOMMET: sweet spot con cadencias, textos y esfuerzo máximo. -->
+<workout_file>
+    <author>SOMMET</author>
+    <name>Sweet spot con cadencias</name>
+    <description>2×12' al 90 % con un bloque a 70 rpm y un sprint final.</description>
+    <sportType>bike</sportType>
+    <tags><tag name="SS"/></tags>
+    <workout>
+        <Warmup Duration="600" PowerLow="0.45" PowerHigh="0.75" pace="0"/>
+        <SteadyState Duration="720" Power="0.90">
+            <textevent timeoffset="0" message="Primer bloque"/>
+            <textevent timeoffset="600" message="Últimos dos minutos"/>
+        </SteadyState>
+        <SteadyState Duration="300" Power="0.55"/>
+        <SteadyState Duration="720" Power="0.90" Cadence="70"/>
+        <IntervalsT Repeat="3" OnDuration="30" OffDuration="90" OnPower="1.3" OffPower="0.5" Cadence="100"/>
+        <MaxEffort Duration="15"/>
+        <Cooldown Duration="480" PowerLow="0.65" PowerHigh="0.40"/>
+    </workout>
+</workout_file>
