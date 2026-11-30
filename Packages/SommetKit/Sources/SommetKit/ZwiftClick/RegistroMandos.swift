@@ -132,11 +132,14 @@ public struct RegistroMandos: Equatable, Sendable {
 
 /// Vigila los mandos que mandan la batería cada pocos segundos (el Click izquierdo): si uno se
 /// queda callado más de `silencioMaximo` segundos, puede haberse bloqueado para apps que no son
-/// Zwift y conviene reconectarlo. El derecho calla en reposo y no se vigila.
+/// Zwift y conviene reconectarlo. El derecho manda la batería una vez al conectar y luego calla en
+/// reposo: no se vigila. Por eso hacen falta **dos** baterías en la misma conexión.
 public struct VigilanteMandos: Sendable {
     public var silencioMaximo: Double
     private var ultimaActividad: [UUID: Double] = [:]
-    private var conBateria: Set<UUID> = []
+    /// Baterías recibidas en la conexión actual de cada mando.
+    private var bateriasEnConexion: [UUID: Int] = [:]
+    static let bateriasParaVigilar = 2
 
     public init(silencioMaximo: Double = 20) {
         self.silencioMaximo = silencioMaximo
@@ -147,18 +150,24 @@ public struct VigilanteMandos: Sendable {
     }
 
     public mutating func bateria(_ id: UUID, en instante: Double) {
-        conBateria.insert(id)
+        bateriasEnConexion[id, default: 0] += 1
         ultimaActividad[id] = instante
+    }
+
+    /// Al desconectarse se vuelve a contar desde cero.
+    public mutating func desconectado(_ id: UUID) {
+        bateriasEnConexion[id] = nil
     }
 
     public mutating func olvidar(_ id: UUID) {
         ultimaActividad[id] = nil
-        conBateria.remove(id)
+        bateriasEnConexion[id] = nil
     }
 
     /// Mandos conectados y vigilados que llevan más de `silencioMaximo` segundos sin noticias.
     public func silenciosos(en instante: Double, conectados: Set<UUID>) -> [(id: UUID, silencio: Double)] {
-        conBateria.intersection(conectados).compactMap { id in
+        let vigilados = Set(bateriasEnConexion.filter { $0.value >= Self.bateriasParaVigilar }.keys)
+        return vigilados.intersection(conectados).compactMap { id in
             guard let ultima = ultimaActividad[id], instante - ultima > silencioMaximo else { return nil }
             return (id, instante - ultima)
         }

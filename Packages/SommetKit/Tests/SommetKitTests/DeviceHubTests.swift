@@ -390,6 +390,7 @@ struct DeviceHubTests {
         let l = try #require(provider.made[left])
         l.comeUp()
         l.send(.battery(percent: 80))
+        l.send(.battery(percent: 80))  // la manda cada ~5 s: con dos ya se sabe que es periódica
 
         clock.advance(by: 19)
         #expect(l.disconnectCalls == 0)
@@ -410,7 +411,7 @@ struct DeviceHubTests {
         #expect(hub.message == nil)
     }
 
-    @Test("Un mando callado que no manda batería (el derecho en reposo) no se toca")
+    @Test("Un mando callado que no manda batería periódica (el derecho en reposo) no se toca")
     func vigilanteDerecho() throws {
         let right = UUID()
         memory.save([RememberedDevice(id: right, name: "Zwift Click", kind: .controller)])
@@ -418,6 +419,7 @@ struct DeviceHubTests {
         hub.start()
         let r = try #require(provider.made[right])
         r.comeUp()
+        r.send(.battery(percent: 75))  // una vez al conectar
         r.send(.buttons(.a))
         r.send(.buttons([]))
         clock.advance(by: 300)

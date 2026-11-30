@@ -114,6 +114,10 @@ struct SimuladosTests {
             if case .bateria = $0.suceso { $0.mando.hasPrefix("Click derecho") } else { false }
         }
         #expect(baterias.count == 1)  // solo la de al conectar
+        // Y el vigilante no lo reconecta aunque calle.
+        let derecho = hub.registroMandos.resumen.first { $0.mando.hasPrefix("Click derecho") }
+        #expect(derecho?.reconexionesSilenciosas == 0)
+        #expect(derecho?.desconexiones == 0)
         _ = provider
     }
 
