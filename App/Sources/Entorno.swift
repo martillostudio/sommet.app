@@ -56,6 +56,7 @@ final class Entorno {
         }
 
         buscarSesionesAMedias()
+        if let carpeta = opciones.carpetaImportarTaylor { importarTaylorAlAbrir(carpeta) }
 
         if opciones.modoCaptura {
             log.notice("Arranque en modo captura")
@@ -65,6 +66,22 @@ final class Entorno {
             return
         }
         prepararDispositivos(demo: opciones.modoDemo || opciones.carpetaCapturas != nil || preferencias.modoDemo)
+    }
+
+    /// `-importarTaylor <carpeta>` (relativa: dentro de la carpeta temporal de la app, por el sandbox).
+    private func importarTaylorAlAbrir(_ carpeta: String) {
+        let url =
+            carpeta.hasPrefix("/")
+            ? URL(fileURLWithPath: carpeta)
+            : FileManager.default.temporaryDirectory.appendingPathComponent(carpeta, isDirectory: true)
+        do {
+            let r = try ImportadorTaylor(context: contenedor.mainContext, carpetaSesiones: carpetaSesiones)
+                .importar(try ExportacionTaylor(carpeta: url))
+            log.notice("Importadas de taylor-zwift: \(r.importadas.count) (ya estaban \(r.yaEstaban))")
+        } catch {
+            log.error(
+                "No se pudo importar \(url.path, privacy: .public): \(String(describing: error), privacy: .public)")
+        }
     }
 
     // MARK: Sesiones a medias
