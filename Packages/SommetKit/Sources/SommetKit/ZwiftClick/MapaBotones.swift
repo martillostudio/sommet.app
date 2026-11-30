@@ -20,7 +20,7 @@ public enum AccionMando: String, CaseIterable, Codable, Sendable {
 }
 
 /// Qué hace cada botón de los Click. Editable en Ajustes.
-public struct MapaBotones: Codable, Equatable, Sendable {
+public struct MapaBotones: Codable, Hashable, Sendable {
     /// Botón (un solo bit de `ZwiftButton`) → acción.
     private var asignaciones: [UInt32: AccionMando]
 
@@ -33,6 +33,14 @@ public struct MapaBotones: Codable, Equatable, Sendable {
         ZwiftButton.y.rawValue: .intensidadMas,
         ZwiftButton.z.rawValue: .intensidadMenos,
     ])
+
+    /// Respaldo por si el Click izquierdo se bloquea (F2.4): lo crítico también en el derecho.
+    /// Z pasa a bajar marcha (la intensidad −5 % queda solo en el izquierdo si se asigna).
+    public static let respaldoDerecho: MapaBotones = {
+        var m = porDefecto
+        m.asignar(.z, a: .marchaMenos)
+        return m
+    }()
 
     private init(asignaciones: [UInt32: AccionMando]) {
         self.asignaciones = asignaciones
