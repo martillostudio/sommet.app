@@ -1,4 +1,5 @@
 import SommetKit
+import SwiftData
 import SwiftUI
 
 @main
@@ -16,6 +17,7 @@ struct SommetApp: App {
         WindowGroup("SOMMET") {
             RaizView(tecla: tecla)
         }
+        .modelContainer(entorno.contenedor)
         #if os(macOS)
             .defaultSize(width: 1100, height: 720)
         #endif
