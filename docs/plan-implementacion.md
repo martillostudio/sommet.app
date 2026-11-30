@@ -218,7 +218,7 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 
 | Hito | Estado | Notas |
 |---|---|---|
-| F2.0 Proyecto y herramientas | ☐ | |
+| F2.0 Proyecto y herramientas | ✅ | PR #1. CI en verde (tests, formato, macOS e iOS). `.xcodeproj` generado, no versionado. |
 | F2.1 Migrar lógica | ☐ | |
 | F2.2 Pulsómetro | ☐ | |
 | F2.3 Dispositivos y reconexión | ☐ | |
