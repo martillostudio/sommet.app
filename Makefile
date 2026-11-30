@@ -10,7 +10,7 @@ APP      := $(DERIVED)/Build/Products/Debug/Sommet.app
 PAQUETE  := Packages/SommetKit
 FUENTES  := App/Sources $(PAQUETE)/Package.swift $(PAQUETE)/Sources $(PAQUETE)/Tests
 
-.PHONY: help test project build build-ios run demo galeria galeria-png captura capturas logs lint format clean
+.PHONY: help test project build build-ios run demo pantallas galeria galeria-png captura capturas logs lint format clean
 
 help:            ## Lista los comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -37,6 +37,14 @@ run: build       ## Regenera, compila y abre la app de Mac
 demo: build      ## Abre la app en modo demo (dispositivos simulados)
 	@pkill -x Sommet 2>/dev/null || true
 	open $(APP) --args -demo
+
+pantallas: build ## Guarda cada pantalla (día y noche, modo demo) en build/pantallas/
+	@pkill -x Sommet 2>/dev/null || true
+	@rm -rf "$(HOME)/Library/Containers/app.sommet.Sommet/Data/tmp/pantallas" build/pantallas
+	$(APP)/Contents/MacOS/Sommet -demo -capturarPantallas pantallas >/dev/null 2>&1
+	@mkdir -p build/pantallas
+	@cp "$(HOME)/Library/Containers/app.sommet.Sommet/Data/tmp/pantallas/"*.png build/pantallas/
+	@echo "Pantallas en build/pantallas/ (los campos de texto salen en amarillo: no se pueden dibujar fuera de la ventana)"
 
 galeria: build   ## Abre la galería de componentes de marca (día y noche)
 	@pkill -x Sommet 2>/dev/null || true

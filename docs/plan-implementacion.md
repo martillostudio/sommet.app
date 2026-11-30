@@ -225,7 +225,7 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F2.4 Prueba larga Click izquierdo | ☐ | |
 | F2.5 Sistema de diseño | ⏳ | Fuentes, tokens, formatos, componentes, iconos y galería con tests. Falta revisar la galería contra el manual (🎨) y verla en iPad. |
 | F2.6 Modelo de datos | ✅ | `EsquemaV1`, repositorios y primera configuración con tests en memoria; reglas de CloudKit vigiladas por test. Cassette de la Grizl por confirmar. |
-| F2.7 Esqueleto de navegación | ☐ | |
+| F2.7 Esqueleto de navegación | ⏳ | Navegación, rodaje, indicador, Ajustes (dispositivos, perfil, bici, botones, tema, demo) y primera configuración que guarda el perfil (con tests). Falta probarlo a mano en Mac e iPad y revisar con el lienzo (🎨). |
 | F2.8 Vista minimizada | ☐ | |
 | F3.1 – F3.10 | ☐ | |
 | F4.1 – F4.6 | ☐ | |
