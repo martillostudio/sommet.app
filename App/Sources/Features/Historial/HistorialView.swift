@@ -1,3 +1,4 @@
+import SommetConnectors
 import SommetData
 import SommetDesign
 import SommetFIT
@@ -175,9 +176,7 @@ struct SesionDetalle: View {
                 Aviso("No se encuentra el archivo con las muestras de esta sesión.")
             }
 
-            if let id = sesion.subidas?.first(where: { $0.conector == Conector.intervals.rawValue })?.idRemoto {
-                Text("En intervals.icu: \(id)").estilo(.etiqueta).foregroundStyle(Paleta.textoSecundario)
-            }
+            EstadoSubidaView(sesion: sesion)
             if !sesion.notas.isEmpty {
                 Text(sesion.notas).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
             }
@@ -241,5 +240,35 @@ struct ArchivoFIT: FileDocument {
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
         FileWrapper(regularFileWithContents: datos)
+    }
+}
+
+/// Estado de la subida a intervals.icu y botón para subirla.
+struct EstadoSubidaView: View {
+    @Environment(Entorno.self) private var entorno
+    let sesion: Sesion
+
+    var body: some View {
+        let subida = sesion.subidas?.first { $0.conector == Conector.intervals.rawValue }
+        let estado = sesion.estadoSubida(.intervals)
+        VStack(alignment: .leading, spacing: Espacio.e2) {
+            EncabezadoSeccion("intervals.icu")
+            switch estado {
+            case .subida:
+                Text("Subida · \(subida?.idRemoto ?? "")").estilo(.etiqueta).foregroundStyle(Paleta.texto)
+            case .pendiente, .subiendo:
+                Text(
+                    entorno.intervalsConectado
+                        ? "En cola: se sube en cuanto se pueda."
+                        : "En cola: falta la clave de intervals.icu en Ajustes."
+                )
+                .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+            case .error, .necesitaAccion:
+                Aviso(subida?.ultimoError ?? "No se pudo subir.")
+                Button("Volver a intentarlo") { entorno.subir(sesion) }.buttonStyle(.secundario)
+            case nil:
+                Button("Subir a intervals.icu") { entorno.subir(sesion) }.buttonStyle(.secundario)
+            }
+        }
     }
 }
