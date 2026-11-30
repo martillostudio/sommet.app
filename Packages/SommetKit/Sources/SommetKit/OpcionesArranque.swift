@@ -12,6 +12,8 @@ public struct OpcionesArranque: Equatable, Sendable {
     public var carpetaCapturas: String?
     /// `-primeraConfiguracion`: enseña el asistente aunque ya se haya hecho (útil en modo demo).
     public var forzarPrimeraConfiguracion: Bool
+    /// `-importarTaylor <carpeta>`: importa al abrir una exportación de taylor-zwift (para capturas y pruebas).
+    public var carpetaImportarTaylor: String? = nil
 
     public init(
         modoDemo: Bool = false, modoCaptura: Bool = false, modoGaleria: Bool = false, carpetaCapturas: String? = nil,
@@ -30,6 +32,9 @@ public struct OpcionesArranque: Equatable, Sendable {
         self.modoCaptura = opciones.contains("-captura")
         self.modoGaleria = opciones.contains("-galeria")
         self.forzarPrimeraConfiguracion = opciones.contains("-primeraConfiguracion")
+        if let i = opciones.firstIndex(of: "-importarTaylor"), opciones.index(after: i) < opciones.endIndex {
+            self.carpetaImportarTaylor = opciones[opciones.index(after: i)]
+        }
         if let i = opciones.firstIndex(of: "-capturarPantallas"), opciones.index(after: i) < opciones.endIndex {
             self.carpetaCapturas = opciones[opciones.index(after: i)]
         } else {
