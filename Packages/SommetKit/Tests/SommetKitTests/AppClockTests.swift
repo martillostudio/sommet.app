@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import SommetKit
@@ -16,6 +17,14 @@ struct AppClockTests {
         #expect(clock.now == 1.5)
         clock.advance(by: 1)
         #expect(fired == ["a", "b"])
+    }
+
+    @Test("El reloj manual también da la fecha, que avanza con él")
+    func fecha() {
+        let origen = Date(timeIntervalSince1970: 1_800_000_000)
+        let clock = ManualClock(fecha: origen)
+        clock.advance(by: 90)
+        #expect(clock.date == origen.addingTimeInterval(90))
     }
 
     @Test("Una tarea cancelada no se dispara")
