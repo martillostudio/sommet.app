@@ -10,13 +10,21 @@ APP      := $(DERIVED)/Build/Products/Debug/Sommet.app
 PAQUETE  := Packages/SommetKit
 FUENTES  := App/Sources $(PAQUETE)/Package.swift $(PAQUETE)/Sources $(PAQUETE)/Tests
 
-.PHONY: help test project build build-ios run demo pantallas galeria galeria-png captura capturas logs lint format clean
+.PHONY: help test comparar-taylor project build build-ios run demo pantallas galeria galeria-png captura capturas logs lint format clean
 
 help:            ## Lista los comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
 
 test:            ## Tests de SommetKit (sin hardware)
 	cd $(PAQUETE) && swift test
+
+TAYLOR := $(HOME)/Library/Containers/studio.martillo.taylorzwift/Data/Library/Application Support/Actividades
+
+comparar-taylor: ## Compara las métricas con tus actividades de taylor-zwift y la carga de intervals.icu (no guarda nada en git)
+	@mkdir -p build
+	@defaults export studio.martillo.taylorzwift - | plutil -extract intervalsRecientes raw -o - - | base64 -d > build/intervals-recientes.json
+	cd $(PAQUETE) && SOMMET_ACTIVIDADES_TAYLOR="$(TAYLOR)" SOMMET_INTERVALS_RECIENTES="$(CURDIR)/build/intervals-recientes.json" \
+		SOMMET_FTP_INTERVALS=$${FTP:-185} swift test --filter ComparacionTaylor 2>&1 | grep -v -E '^\[|^Building|^Compiling|^Write|^Emitting|^Linking|^Planning|^Build'
 
 project:         ## Regenera Sommet.xcodeproj desde project.yml
 	@command -v $(XCODEGEN) >/dev/null 2>&1 || { echo "Falta XcodeGen: brew install xcodegen"; exit 1; }
