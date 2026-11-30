@@ -49,6 +49,11 @@ struct HeartRateTests {
         #expect(m.rrIntervals == [0.5, 520.0 / 1024])
     }
 
+    @Test("Un RR de 0 no es un latido: se descarta")
+    func rrCero() throws {
+        #expect(try medida("16 4B 00 00 2F 03").rrIntervals == [815.0 / 1024])
+    }
+
     @Test("Un byte suelto al final de los RR se ignora")
     func rrIncompleto() throws {
         #expect(try medida("10 4B 2F 03 01").rrIntervals == [815.0 / 1024])

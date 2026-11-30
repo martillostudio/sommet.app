@@ -44,9 +44,11 @@ public struct HeartRateMeasurement: Equatable, Sendable {
 
         var rr: [Double] = []
         if flags & 0x10 != 0 {
-            // Un byte suelto al final no forma un intervalo: se ignora.
+            // Un byte suelto al final no forma un intervalo: se ignora. Un RR de 0 tampoco es un latido
+            // (lo manda la banda Magene cuando no toca la piel).
             while r.remaining >= 2 {
-                rr.append(Double(try r.uint16()) / 1024)
+                let valor = try r.uint16()
+                if valor > 0 { rr.append(Double(valor) / 1024) }
             }
         }
         rrIntervals = rr
