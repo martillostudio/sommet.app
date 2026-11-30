@@ -90,7 +90,7 @@ public enum EsquemaV1: VersionedSchema {
     public final class Entreno {
         public var nombre: String = ""
         public var descripcion: String = ""
-        /// `BloqueEntreno` en JSON (un solo atributo: más sencillo para CloudKit).
+        /// Pasos (`WorkoutStep`) en JSON (un solo atributo: más sencillo para CloudKit).
         public var bloquesJSON: Data?
         /// biblioteca, zwo, usuario…
         public var origen: String = "usuario"

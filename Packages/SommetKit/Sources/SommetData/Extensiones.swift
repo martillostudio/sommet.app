@@ -35,18 +35,29 @@ extension EsquemaV1.Sesion {
 }
 
 extension EsquemaV1.Entreno {
-    public convenience init(nombre: String, bloques: [BloqueEntreno]) {
+    public convenience init(nombre: String, descripcion: String = "", pasos: [WorkoutStep], origen: String = "usuario")
+    {
         self.init(nombre: nombre)
-        self.bloques = bloques
+        self.descripcion = descripcion
+        self.pasos = pasos
+        self.origen = origen
     }
 
-    public var bloques: [BloqueEntreno] {
-        get { bloquesJSON.flatMap { try? JSONDecoder().decode([BloqueEntreno].self, from: $0) } ?? [] }
+    /// Pasos del entreno (`WorkoutStep` en JSON en `bloquesJSON`).
+    public var pasos: [WorkoutStep] {
+        get { bloquesJSON.flatMap { try? JSONDecoder().decode([WorkoutStep].self, from: $0) } ?? [] }
         set { bloquesJSON = try? JSONEncoder().encode(newValue) }
     }
 
+    /// El entreno listo para seguirlo (tramos, objetivos, TSS…). Los guardados cuentan como importados.
+    public var workout: Workout {
+        Workout(
+            id: "guardado-\(creado.timeIntervalSince1970)", name: nombre, category: .imported,
+            summary: descripcion.isEmpty ? "Importado de un fichero .zwo." : descripcion, steps: pasos)
+    }
+
     public var duracionSegundos: Int {
-        bloques.reduce(0) { $0 + $1.segundos }
+        workout.durationSeconds
     }
 }
 

@@ -161,6 +161,16 @@ public struct RepositorioEntrenos {
         context.delete(entreno)
         try context.save()
     }
+
+    /// Importa un archivo `.zwo` (Zwift, MyWhoosh, TrainerRoad, intervals.icu…) y lo guarda.
+    @discardableResult
+    public func importarZwo(_ datos: Data, nombreArchivo: String) throws -> Entreno {
+        let nombre = (nombreArchivo as NSString).deletingPathExtension
+        let leido = try ZwoParser.parse(datos, id: nombre, fallbackName: nombre)
+        let entreno = Entreno(nombre: leido.name, descripcion: leido.summary, pasos: leido.steps, origen: "zwo")
+        try guardar(entreno)
+        return entreno
+    }
 }
 
 /// Dispositivos recordados del gestor de dispositivos (`DeviceHub`), guardados en SwiftData.
