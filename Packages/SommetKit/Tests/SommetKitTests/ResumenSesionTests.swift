@@ -79,9 +79,9 @@ struct ResumenSesionTests {
 
     @Test("Pulso medio y máximo sin contar los huecos")
     func pulso() {
-        let m =
-            tramo(60, vatios: 150, pulso: 120) + tramo(60, vatios: 150, pulso: nil, desde: 60)
-            + tramo(60, vatios: 150, pulso: 150, desde: 120)
+        var m = tramo(60, vatios: 150, pulso: 120)
+        m += tramo(60, vatios: 150, pulso: nil, desde: 60)
+        m += tramo(60, vatios: 150, pulso: 150, desde: 120)
         let r = resumen(m)
         #expect(r.pulsoMedio == 135)
         #expect(r.pulsoMaximo == 150)
@@ -89,9 +89,9 @@ struct ResumenSesionTests {
 
     @Test("Tiempo en zonas de potencia (1–7) y de pulso (1–5)")
     func zonas() {
-        let m =
-            tramo(100, vatios: 100, pulso: 100) + tramo(50, vatios: 170, pulso: 140, desde: 100)
-            + tramo(30, vatios: 260, pulso: 175, desde: 150)
+        var m = tramo(100, vatios: 100, pulso: 100)
+        m += tramo(50, vatios: 170, pulso: 140, desde: 100)
+        m += tramo(30, vatios: 260, pulso: 175, desde: 150)
         let r = resumen(m)
         // 100 W = 50 % → Z1; 170 W = 85 % → Z3; 260 W = 130 % → Z6.
         #expect(r.tiempoEnZonasPotencia == [100, 0, 50, 0, 0, 30, 0])
@@ -107,12 +107,15 @@ struct ResumenSesionTests {
 
     @Test("Mejores potencias: 5 s, 1, 5 y 20 min")
     func mejores() {
-        let m =
-            tramo(1200, vatios: 180) + tramo(300, vatios: 300, desde: 1200) + tramo(60, vatios: 450, desde: 1500)
-            + tramo(5, vatios: 900, desde: 1560)
+        var m = tramo(1200, vatios: 180)
+        m += tramo(300, vatios: 300, desde: 1200)
+        m += tramo(60, vatios: 450, desde: 1500)
+        m += tramo(5, vatios: 900, desde: 1560)
         let r = resumen(m)
         #expect(r.mejoresPotencias[5] == 900)
-        #expect(r.mejoresPotencias[60] == Int(((5 * 900 + 55 * 450) / 60.0).rounded()))
+        // El mejor minuto: los 5 s a 900 W y los 55 s anteriores a 450 W.
+        let mejorMinuto: Double = (5.0 * 900 + 55.0 * 450) / 60
+        #expect(r.mejoresPotencias[60] == Int(mejorMinuto.rounded()))
         #expect(r.mejoresPotencias[1200] != nil)
         #expect(r.mejoresPotencias[3600] == nil)  // no hay una hora
     }
