@@ -1,0 +1,60 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import SommetDesign
+import SommetKit
+import SwiftUI
+import os
+
+/// `-capturarPantallas <carpeta>` (relativa: dentro del contenedor de la app): dibuja cada pantalla fuera de la ventana, de día y de noche,
+/// la guarda en PNG y cierra la app. Sirve para revisar el diseño sin abrir nada a mano.
+@MainActor
+enum CapturaPantallas {
+    static func guardar(en carpeta: String, entorno: Entorno) {
+        let log = Registro.logger(.app)
+        // Con App Sandbox solo se puede escribir en el contenedor: una ruta relativa va a su carpeta temporal.
+        let url =
+            carpeta.hasPrefix("/")
+            ? URL(fileURLWithPath: carpeta, isDirectory: true)
+            : FileManager.default.temporaryDirectory.appendingPathComponent(carpeta, isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        // Deja que los simulados se conecten para que salgan en el indicador.
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.5))
+            let pantallas: [(String, AnyView)] = [
+                ("hoy", AnyView(HoyView())),
+                ("entrenar", AnyView(EntrenarView())),
+                ("plan", AnyView(PlanView())),
+                ("historial", AnyView(HistorialView())),
+                ("ajustes", AnyView(AjustesView())),
+                ("rodaje", AnyView(RodajeView().frame(height: 700))),
+                ("primera-1", AnyView(PrimeraConfiguracionView(paso: 0))),
+                ("primera-2", AnyView(PrimeraConfiguracionView(paso: 1))),
+            ]
+            for (nombre, vista) in pantallas {
+                for (modo, esquema) in [("dia", ColorScheme.light), ("noche", .dark)] {
+                    let contenido =
+                        vista
+                        .frame(width: 1000)
+                        .environment(\.desplazable, false)
+                        .marca(entorno)
+                        .environment(\.colorScheme, esquema)
+                    let renderer = ImageRenderer(content: contenido)
+                    renderer.scale = 2
+                    guard let imagen = renderer.cgImage,
+                        let destino = CGImageDestinationCreateWithURL(
+                            url.appendingPathComponent("\(nombre)-\(modo).png") as CFURL, "public.png" as CFString, 1,
+                            nil)
+                    else {
+                        log.error("No se pudo capturar \(nombre, privacy: .public)")
+                        continue
+                    }
+                    CGImageDestinationAddImage(destino, imagen, nil)
+                    CGImageDestinationFinalize(destino)
+                }
+            }
+            log.notice("Capturas guardadas en \(url.path, privacy: .public)")
+            exit(0)
+        }
+    }
+}

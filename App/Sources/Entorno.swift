@@ -1,3 +1,5 @@
+import Foundation
+import Observation
 import SommetBluetooth
 import SommetData
 import SommetDesign
@@ -5,27 +7,40 @@ import SommetKit
 import SwiftData
 import os
 
-/// Composición de la app: datos y dispositivos según cómo se haya abierto.
+/// Composición de la app: datos, preferencias y dispositivos según cómo se haya abierto.
 @MainActor
+@Observable
 final class Entorno {
-    let contenedor: ModelContainer
-    let opciones: OpcionesArranque
-    let hub: DeviceHub?
+    @ObservationIgnored let opciones: OpcionesArranque
+    @ObservationIgnored let contenedor: ModelContainer
+    let preferencias: Preferencias
+    private(set) var hub: DeviceHub
     /// Solo en modo demo: para mandar pulsaciones desde el teclado.
-    let simulados: SimDeviceProvider?
+    private(set) var simulados: SimDeviceProvider?
     /// Solo con `make captura`.
-    let captura: BluetoothCapture?
+    @ObservationIgnored private var captura: BluetoothCapture?
 
-    private let log = Registro.logger(.app)
+    @ObservationIgnored private let log = Registro.logger(.app)
+    @ObservationIgnored private let reloj = SystemClock()
+
+    var modoDemo: Bool { simulados != nil }
+
+    /// `make demo`, galería y capturas no tocan los datos ni las preferencias de verdad.
+    private var esTemporal: Bool {
+        opciones.modoDemo || opciones.modoCaptura || opciones.modoGaleria || opciones.carpetaCapturas != nil
+    }
 
     init(opciones: OpcionesArranque) {
         self.opciones = opciones
         Fuentes.registrar()
-        // El modo demo no toca los datos de verdad: todo en memoria.
-        contenedor = Self.abrirAlmacen(enMemoria: opciones.modoDemo || opciones.modoCaptura || opciones.modoGaleria)
-        let context = contenedor.mainContext
+        let temporal =
+            opciones.modoDemo || opciones.modoCaptura || opciones.modoGaleria || opciones.carpetaCapturas != nil
+        contenedor = Self.abrirAlmacen(enMemoria: temporal)
+        preferencias = Self.abrirPreferencias(temporal: temporal, opciones: opciones)
+        hub = DeviceHub(provider: SinDispositivos(), memory: InMemoryDeviceMemory(), clock: reloj)
+
         do {
-            try ConfiguracionInicial.crearSiFalta(en: context)
+            try ConfiguracionInicial.crearSiFalta(en: contenedor.mainContext)
         } catch {
             log.error("No se pudo crear la configuración inicial: \(String(describing: error), privacy: .public)")
         }
@@ -35,33 +50,15 @@ final class Entorno {
             let captura = BluetoothCapture()
             captura.start()
             self.captura = captura
-            hub = nil
-            simulados = nil
             return
         }
-        captura = nil
+        prepararDispositivos(demo: opciones.modoDemo || opciones.carpetaCapturas != nil || preferencias.modoDemo)
+    }
 
-        let clock = SystemClock()
-        let hub: DeviceHub
-        if opciones.modoDemo {
-            log.notice("Arranque en modo demo: dispositivos simulados (teclado: + − A B Y Z y flechas)")
-            let perfil = try? RepositorioPerfil(context: context).perfil()
-            let simulados = SimDeviceProvider(
-                clock: clock, ftp: Double(perfil?.ftp ?? 185), maxHeartRate: Double(perfil?.fcMax ?? 185))
-            hub = DeviceHub(
-                provider: simulados, memory: InMemoryDeviceMemory(simulados.allRemembered), clock: clock)
-            self.simulados = simulados
-        } else {
-            log.notice("Arranque con dispositivos reales")
-            hub = DeviceHub(
-                provider: BluetoothDeviceProvider(), memory: SwiftDataDeviceMemory(context: context), clock: clock)
-            simulados = nil
-        }
-        let log = self.log
-        hub.onButtonPress = { log.notice("Botón: \($0.names.joined(separator: " + "), privacy: .public)") }
-        hub.onTrainerAvailabilityChanged = { log.notice("Rodillo \($0 ? "disponible" : "perdido", privacy: .public)") }
-        hub.start()
-        self.hub = hub
+    /// Cambia entre dispositivos simulados y Bluetooth real (Ajustes → Modo demo).
+    func cambiarModoDemo(_ activo: Bool) {
+        preferencias.modoDemo = activo
+        prepararDispositivos(demo: activo)
     }
 
     /// Tecla pulsada en modo demo. Devuelve `true` si era un botón de los mandos.
@@ -69,6 +66,48 @@ final class Entorno {
         guard let simulados, let boton = SimKeyMap.button(for: tecla) else { return false }
         simulados.press(boton)
         return true
+    }
+
+    private func prepararDispositivos(demo: Bool) {
+        hub.stop()
+        let nuevo: DeviceHub
+        if demo {
+            log.notice("Dispositivos simulados (teclado: + − A B Y Z y flechas)")
+            let perfil = try? RepositorioPerfil(context: contenedor.mainContext).perfil()
+            let sim = SimDeviceProvider(
+                clock: reloj, ftp: Double(perfil?.ftp ?? 185), maxHeartRate: Double(perfil?.fcMax ?? 185))
+            nuevo = DeviceHub(provider: sim, memory: InMemoryDeviceMemory(sim.allRemembered), clock: reloj)
+            simulados = sim
+        } else {
+            log.notice("Dispositivos reales por Bluetooth")
+            nuevo = DeviceHub(
+                provider: BluetoothDeviceProvider(), memory: SwiftDataDeviceMemory(context: contenedor.mainContext),
+                clock: reloj)
+            simulados = nil
+        }
+        let log = self.log
+        let preferencias = self.preferencias
+        nuevo.onButtonPress = { botones in
+            let acciones = preferencias.mapaBotones.acciones(para: botones).map(\.nombre)
+            log.notice(
+                "Botón: \(botones.names.joined(separator: " + "), privacy: .public) → \(acciones.isEmpty ? "sin acción" : acciones.joined(separator: ", "), privacy: .public)"
+            )
+        }
+        nuevo.onTrainerAvailabilityChanged = {
+            log.notice("Rodillo \($0 ? "disponible" : "perdido", privacy: .public)")
+        }
+        nuevo.start()
+        hub = nuevo
+    }
+
+    private static func abrirPreferencias(temporal: Bool, opciones: OpcionesArranque) -> Preferencias {
+        guard temporal else { return Preferencias() }
+        let nombre = "app.sommet.temporal"
+        let defaults = UserDefaults(suiteName: nombre) ?? .standard
+        defaults.removePersistentDomain(forName: nombre)
+        let preferencias = Preferencias(defaults: defaults)
+        preferencias.primeraConfiguracionHecha = !opciones.forzarPrimeraConfiguracion
+        return preferencias
     }
 
     private static func abrirAlmacen(enMemoria: Bool) -> ModelContainer {
@@ -85,4 +124,13 @@ final class Entorno {
             }
         }
     }
+}
+
+/// Proveedor vacío (modo captura: los dispositivos los lleva `BluetoothCapture`).
+@MainActor
+private final class SinDispositivos: DeviceProvider {
+    var onDiscovered: (@MainActor (DiscoveredDevice) -> Void)?
+    func startScan() {}
+    func stopScan() {}
+    func device(id: UUID, name: String, kind: DeviceKind) -> (any Device)? { nil }
 }
