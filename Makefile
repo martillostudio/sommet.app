@@ -10,7 +10,7 @@ APP      := $(DERIVED)/Build/Products/Debug/Sommet.app
 PAQUETE  := Packages/SommetKit
 FUENTES  := App/Sources $(PAQUETE)/Package.swift $(PAQUETE)/Sources $(PAQUETE)/Tests
 
-.PHONY: help test comparar-taylor project build build-ios run instalar demo pantallas galeria galeria-png captura capturas logs lint format clean
+.PHONY: help test comparar-taylor exportar-taylor project build build-ios run instalar demo pantallas galeria galeria-png captura capturas logs lint format clean
 
 help:            ## Lista los comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -25,6 +25,9 @@ comparar-taylor: ## Compara las métricas con tus actividades de taylor-zwift y 
 	@defaults export studio.martillo.taylorzwift - | plutil -extract intervalsRecientes raw -o - - | base64 -d > build/intervals-recientes.json
 	cd $(PAQUETE) && SOMMET_ACTIVIDADES_TAYLOR="$(TAYLOR)" SOMMET_INTERVALS_RECIENTES="$(CURDIR)/build/intervals-recientes.json" \
 		SOMMET_FTP_INTERVALS=$${FTP:-185} swift test --filter ComparacionTaylor 2>&1 | grep -v -E '^\[|^Building|^Compiling|^Write|^Emitting|^Linking|^Planning|^Build'
+
+exportar-taylor: ## Deja tus actividades y tu perfil de taylor-zwift en el Escritorio para importarlos en SOMMET
+	tools/exportar-taylor.sh
 
 project:         ## Regenera Sommet.xcodeproj desde project.yml
 	@command -v $(XCODEGEN) >/dev/null 2>&1 || { echo "Falta XcodeGen: brew install xcodegen"; exit 1; }
@@ -60,7 +63,10 @@ demo: build      ## Abre la app en modo demo (dispositivos simulados)
 pantallas: build ## Guarda cada pantalla (día y noche, modo demo) en build/pantallas/
 	@pkill -x Sommet 2>/dev/null || true
 	@rm -rf "$(HOME)/Library/Containers/app.sommet.Sommet/Data/tmp/pantallas" build/pantallas
-	$(APP)/Contents/MacOS/Sommet -demo -capturarPantallas pantallas >/dev/null 2>&1
+	@rm -rf "$(HOME)/Library/Containers/app.sommet.Sommet/Data/tmp/taylor"
+	@if [ -d "$(HOME)/Desktop/SOMMET-desde-taylor" ]; then cp -R "$(HOME)/Desktop/SOMMET-desde-taylor" "$(HOME)/Library/Containers/app.sommet.Sommet/Data/tmp/taylor"; fi
+	$(APP)/Contents/MacOS/Sommet -demo -importarTaylor taylor -capturarPantallas pantallas >/dev/null 2>&1
+	@rm -rf "$(HOME)/Library/Containers/app.sommet.Sommet/Data/tmp/taylor" "$(HOME)/Library/Containers/app.sommet.Sommet/Data/tmp/Sesiones"
 	@mkdir -p build/pantallas
 	@cp "$(HOME)/Library/Containers/app.sommet.Sommet/Data/tmp/pantallas/"*.png build/pantallas/
 	@echo "Pantallas en build/pantallas/ (los campos de texto salen en amarillo: no se pueden dibujar fuera de la ventana)"

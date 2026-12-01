@@ -63,3 +63,13 @@ struct OpcionesCapturasTests {
         #expect(!OpcionesArranque(argumentos: ["Sommet"]).forzarPrimeraConfiguracion)
     }
 }
+
+@Suite("Opciones de arranque: importar de taylor-zwift")
+struct OpcionesImportarTaylorTests {
+    @Test("-importarTaylor <carpeta>")
+    func carpeta() {
+        #expect(
+            OpcionesArranque(argumentos: ["Sommet", "-importarTaylor", "taylor"]).carpetaImportarTaylor == "taylor")
+        #expect(OpcionesArranque(argumentos: ["Sommet"]).carpetaImportarTaylor == nil)
+    }
+}

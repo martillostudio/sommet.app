@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import SommetData
 import SommetDesign
 import SommetKit
 import SwiftUI
@@ -32,9 +33,16 @@ enum CapturaPantallas {
                 ("primera-1", AnyView(PrimeraConfiguracionView(paso: 0))),
                 ("primera-2", AnyView(PrimeraConfiguracionView(paso: 1))),
                 ("mini-flotante", AnyView(MiniRodaje(formato: .flotante))),
-                ("mini-barra", AnyView(MiniRodaje(formato: .barra).frame(width: 760))),
             ]
-            for (nombre, vista) in pantallas {
+            var conDetalle = pantallas
+            if let primera = try? RepositorioSesiones(context: entorno.contenedor.mainContext).ultimas(1).first {
+                conDetalle.append(("historial-detalle", AnyView(SesionDetalle(sesion: primera) {})))
+            }
+            let todas =
+                conDetalle + [
+                    ("mini-barra", AnyView(MiniRodaje(formato: .barra).frame(width: 760)))
+                ]
+            for (nombre, vista) in todas {
                 for (modo, esquema) in [("dia", ColorScheme.light), ("noche", .dark)] {
                     let contenido =
                         vista

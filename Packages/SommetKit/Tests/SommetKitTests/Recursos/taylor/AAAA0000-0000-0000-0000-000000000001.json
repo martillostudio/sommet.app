@@ -1,0 +1,6 @@
+{"id":"AAAA0000-0000-0000-0000-000000000001","start":"2026-11-19T18:22:23Z","name":"Resistencia de prueba","kind":"Entreno","workoutID":"z2-60","ftp":200,"intervalsActivityID":"i100","samples":[
+{"t":0.8,"power":0,"cadence":0,"speedKmh":0,"distance":0,"heartRate":86,"elevation":0},
+{"t":1.9,"power":150,"cadence":85,"speedKmh":30,"distance":8.3,"heartRate":100,"elevation":0},
+{"t":2.9,"power":160,"cadence":88,"speedKmh":31,"distance":16.9,"heartRate":104},
+{"t":3.9,"power":170,"cadence":90,"speedKmh":32,"distance":25.8,"heartRate":null}
+]}

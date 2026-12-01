@@ -43,7 +43,14 @@ Lo que falta probar a mano para cerrar la **Fase 2** (y lo adelantado de la Fase
 - [ ] Entrenar: biblioteca por tipos con perfil, duración y TSS. Abre uno: detalle con explicación y tramos.
 - [ ] **Importar .zwo**: elige uno exportado de Zwift, MyWhoosh o intervals.icu. Aparece en «Importados».
 
-### 6. Banda de pecho · F2.2
+### 6. Importar de taylor-zwift
+- [ ] En la terminal: `make exportar-taylor` (deja `SOMMET-desde-taylor` en el Escritorio).
+- [ ] Ajustes → **Importar de taylor-zwift** → «Elegir carpeta…» → `SOMMET-desde-taylor`. Sale una tabla con el TSS de SOMMET y el de taylor-zwift de cada actividad (deben coincidir).
+- [ ] Si quieres, «Usar este perfil» (FTP, peso, FC máx. y desarrollo de taylor-zwift).
+- [ ] Historial: tus 9 actividades. Abre una: métricas, perfil de potencia, mejores potencias y zonas.
+- [ ] Importa otra vez: «9 ya estaban», sin duplicados.
+
+### 7. Banda de pecho · F2.2
 - [ ] Moja bien los electrodos y póntela. Desconéctala del reloj y del móvil si los tienes cerca.
 - [ ] `make captura` 1 minuto y luego `make capturas`. En `build/capturas.txt` deberían salir líneas `CAPTURA ← 2A37 … [16 …]` con «→ 72 ppm · contacto true».
 - Pásame: `build/capturas.txt` (o dime que está y lo leo).
@@ -54,7 +61,7 @@ Lo que falta probar a mano para cerrar la **Fase 2** (y lo adelantado de la Fase
 
 Se puede hacer todo en una tarde: primero la captura (5 min), luego el rodaje de prueba con el Kickr y por último los 30 min de los Click.
 
-### 7. Captura de bytes reales · F2.1, F2.2
+### 8. Captura de bytes reales · F2.1, F2.2
 - [ ] Enciende el Kickr, despierta los dos Click y ponte la banda. Cierra Zwift y MyWhoosh.
 - [ ] `make captura` y pedalea suave **unos 3 minutos**. La app cambia sola: llano → **ERG 120 W** (30 s) → **SIM 3 %** (60 s) → **SIM −2 %** (90 s) → llano (120 s). Debes notar cada cambio.
 - [ ] Mientras tanto, pulsa **todos los botones** de los dos mandos, uno a uno, alguno dos veces seguidas.
@@ -62,18 +69,18 @@ Se puede hacer todo en una tarde: primero la captura (5 min), luego el rodaje de
 - [ ] Opcional: abre Zwift, deja que coja el rodillo y repite `make captura` (para capturar «otra app tiene el control»).
 - Pásame: dime que está `build/capturas.txt`.
 
-### 8. Reconexión del Kickr · F2.3
+### 9. Reconexión del Kickr · F2.3
 - [ ] En la app (sin modo demo): Ajustes → Dispositivos → **Buscar dispositivos** y empareja el Kickr, los dos Click y la banda.
 - [ ] Hoy → Empezar. Pedalea. **Apaga el Kickr** (desenchúfalo) y vuelve a encenderlo.
 - [ ] Debe volver solo en **menos de 10 s** (arriba, el icono del rodillo vuelve a negro; en el log «Rodillo disponible»).
 - [ ] Con Zwift abierto y controlando el rodillo, la app debe decir: «Cierra Zwift o MyWhoosh: el rodillo ya tiene otra app al mando».
 
-### 9. Click izquierdo, 30 minutos · F2.4
+### 10. Click izquierdo, 30 minutos · F2.4
 - [ ] **a)** Sin abrir Zwift antes: 30 min con SOMMET abierto, pulsando algún botón de vez en cuando (mejor pedaleando). Al acabar, Ajustes → Dispositivos → **Copiar registro** y pégamelo.
 - [ ] **b)** Abre Zwift, conecta los Click, ciérralo. En SOMMET, **Borrar** el registro y repite los 30 min. Copia el registro otra vez.
 - Pásame: los dos registros.
 
-### 10. Elegir la vista minimizada · F2.8
+### 11. Elegir la vista minimizada · F2.8
 - [ ] Rueda un rato con cada una (Mac: flotante y barra; iPad si lo pruebas: imagen en imagen y barra).
 - Pásame: la elegida.
 
