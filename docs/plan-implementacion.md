@@ -231,6 +231,9 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F3.2 Métricas | ✅ | Adelantado. Tests a mano y `make comparar-taylor`: ±0,4 % frente a intervals.icu en las 3 actividades comparables. |
 | F3.9 Exportar .fit | ⏳ | Codificador propio con tests; `make exportar-fit` deja tus actividades en .fit. Falta importarlos a mano en intervals.icu y Garmin Connect. |
 | F3.10 Conectores | ⏳ | Cola de subidas y conector de intervals.icu con tests contra servidor simulado. Falta que una sesión real aparezca sola en intervals.icu (clave del usuario). |
-| F3.3 – F3.4, F3.6 – F3.8 | ☐ | Necesitan el rodillo. |
+| F3.4 Modo ERG | ⏳ | `ControladorERG` con tests. Falta un entreno de series sin tirones con el Kickr. |
+| F3.6 Modo rodaje | ⏳ | Sesión de entreno, pantalla, mandos, sonidos y vistas minimizadas reales; entreno de punta a punta en demo. Falta el motor de avisos y rodar con los mandos sin tocar la pantalla. |
+| F3.8 Antes y después | ✅ | «¿Cómo vienes?», resumen, perfil hecho, esfuerzo, notas, guardar (con test) y Historial. |
+| F3.3, F3.7 | ☐ | Marchas virtuales y rodaje libre en SIM: necesitan el rodillo. |
 | F4.1 – F4.6 | ☐ | |
 | F5.1 – F5.5 | ☐ | |
