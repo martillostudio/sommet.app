@@ -1,3 +1,4 @@
+import SommetData
 import SommetDesign
 import SommetKit
 import SwiftUI
@@ -118,9 +119,16 @@ private struct Preparada: View {
                 Text("Sin entreno: el rodillo va en llano y se graba todo.")
                     .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
             }
-            HStack(spacing: Espacio.e3) {
-                Button("Empezar") { rodaje.empezar() }.buttonStyle(.primario)
-                Button("Cambiar") { entorno.descartarRodaje() }.buttonStyle(.secundario)
+            VStack(alignment: .leading, spacing: Espacio.e3) {
+                Text("¿Cómo vienes?").estilo(.titulo).foregroundStyle(Paleta.texto)
+                HStack(spacing: Espacio.e3) {
+                    ForEach(ComoVienes.allCases, id: \.self) { c in
+                        Button(c.nombre) { rodaje.empezar(comoVienes: c) }.buttonStyle(.primario)
+                    }
+                    Button("Empezar sin decir") { rodaje.empezar() }.buttonStyle(.secundario)
+                    Spacer()
+                    Button("Cambiar de entreno") { entorno.descartarRodaje() }.buttonStyle(.secundario)
+                }
             }
         }
     }
@@ -207,11 +215,13 @@ private struct Rodando: View {
     }
 }
 
-/// Terminada: resumen y guardar o descartar.
+/// Terminada: resumen, perfil hecho, esfuerzo, notas y guardar o descartar.
 private struct Terminada: View {
     @Environment(Entorno.self) private var entorno
     let rodaje: RodajeEnCurso
     let resumen: ResumenSesion
+    @State private var esfuerzo = 0
+    @State private var notas = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: Espacio.e6) {
@@ -228,8 +238,24 @@ private struct Terminada: View {
                 DatoMono("Trabajo", Formato.energia(resumen.kilojulios))
                 DatoMono("Pulso", Formato.pulso(resumen.pulsoMedio))
             }
+            if rodaje.ftp > 0, !rodaje.muestras.isEmpty {
+                let tramos = rodaje.muestras.map {
+                    Tramo(longitud: 1, valor: Double($0.potencia ?? 0) / Double(rodaje.ftp))
+                }
+                PerfilEtapa(
+                    PerfilBarras(tramos: tramos, barras: 60), coloreado: .zonasPotencia(limites: rodaje.limitesPotencia)
+                )
+                .frame(height: 80)
+            }
+            VStack(alignment: .leading, spacing: Espacio.e2) {
+                Text("Esfuerzo (1 muy fácil · 10 al límite)").estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
+                SelectorOpciones([(0, "—")] + (1...10).map { ($0, "\($0)") }, seleccion: $esfuerzo)
+                    .frame(maxWidth: 560)
+            }
+            CampoTexto("Notas", texto: $notas, ayuda: "Opcional")
             HStack(spacing: Espacio.e3) {
-                Button("Guardar") { entorno.guardarRodaje() }.buttonStyle(.primario)
+                Button("Guardar") { entorno.guardarRodaje(esfuerzo: esfuerzo == 0 ? nil : esfuerzo, notas: notas) }
+                    .buttonStyle(.primario)
                 Button("Descartar") { entorno.descartarRodaje() }.buttonStyle(.secundario)
             }
         }
