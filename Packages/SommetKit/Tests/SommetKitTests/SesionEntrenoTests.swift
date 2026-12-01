@@ -1,0 +1,152 @@
+import Testing
+
+@testable import SommetKit
+
+/// Traza para una sesión de entreno: el rodillo manda datos 4 veces por segundo.
+struct TrazaEntreno {
+    var sesion: SesionEntreno
+    var t = 0.0
+    var muestras: [Muestra] = []
+    var objetivos: [ObjetivoRodillo] = []
+    var sonidos: [(Double, Sonido)] = []
+
+    init(_ workout: Workout?, ftp: Int = 200) {
+        sesion = SesionEntreno(workout: workout, ftp: ftp)
+    }
+
+    mutating func pedalear(_ segundos: Double, vatios: Int = 200, rpm: Double = 90) {
+        let fin = t + segundos
+        while t < fin - 1e-9 {
+            t += 0.25
+            var d = IndoorBikeData()
+            d.powerWatts = vatios
+            d.cadenceRpm = rpm
+            d.speedKmh = 30
+            sesion.datosRodillo(d, en: t)
+            let paso = sesion.avanzar(hasta: t)
+            muestras += paso.muestras
+            if let o = paso.objetivo { objetivos.append(o) }
+            sonidos += paso.sonidos.map { (t, $0) }
+        }
+    }
+}
+
+@Suite("Sesión de entreno")
+struct SesionEntrenoTests {
+    /// 10 s al 50 %, 10 s al 100 % y 5 s libres.
+    let workout = Workout(
+        id: "s", name: "s", category: .threshold, summary: "",
+        steps: [.steady(seconds: 10, power: 0.5), .steady(seconds: 10, power: 1.0), .freeRide(seconds: 5)])
+
+    @Test("Al empezar manda el primer objetivo; luego solo cuando cambia")
+    func objetivos() {
+        var traza = TrazaEntreno(workout)
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(9)
+        #expect(traza.objetivos == [.vatios(100)])
+        traza.pedalear(5)  // pasa al bloque del 100 %, con rampa de 3 s
+        #expect(traza.objetivos.last == .vatios(200))
+        #expect(traza.objetivos.count > 2)
+        traza.pedalear(8)  // tramo libre
+        #expect(traza.objetivos.last == .llano)
+    }
+
+    @Test("Cada muestra lleva el objetivo de ese momento")
+    func muestraConObjetivo() {
+        var traza = TrazaEntreno(workout)
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(5)
+        #expect(traza.muestras.last?.objetivo == 100)
+    }
+
+    @Test("Cuenta atrás 3-2-1 antes del cambio de tramo, cambio y fin")
+    func sonidos() {
+        var traza = TrazaEntreno(workout)
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(27)
+        let s = traza.sonidos.map(\.1)
+        #expect(Array(s.prefix(4)) == [.cuentaAtras(3), .cuentaAtras(2), .cuentaAtras(1), .cambioDeTramo])
+        #expect(s.last == .finDelEntreno)
+        #expect(s.filter { $0 == .finDelEntreno }.count == 1)
+        // La cuenta atrás del primer cambio suena a los 7, 8 y 9 s.
+        #expect(traza.sonidos.first?.0 == 7)
+    }
+
+    @Test("La pausa para el reloj del entreno")
+    func pausa() {
+        var traza = TrazaEntreno(workout)
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(5)
+        traza.sesion.accion(.pausa, en: traza.t)
+        traza.pedalear(30)
+        #expect(traza.sesion.tiempoEntreno == 5)
+        #expect(traza.sesion.motor.estado == .pausada(.manual))
+        traza.sesion.accion(.pausa, en: traza.t)
+        traza.pedalear(1)
+        #expect(traza.sesion.tiempoEntreno == 6)
+    }
+
+    @Test("B salta al siguiente intervalo")
+    func saltar() {
+        var traza = TrazaEntreno(workout)
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(3)
+        traza.sesion.accion(.saltarIntervalo, en: traza.t)
+        #expect(traza.sesion.tiempoEntreno == 10)
+        #expect(traza.sesion.progreso?.segment.startPower == 1.0)
+        traza.pedalear(1)
+        #expect(traza.objetivos.last == .vatios(Int((100 + 100 * (1.0 / 3)).rounded())))
+    }
+
+    @Test("± intensidad (y marchas en ERG) cambian el objetivo un 5 %")
+    func intensidad() {
+        var traza = TrazaEntreno(workout)
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(1)
+        traza.sesion.accion(.intensidadMas, en: traza.t)
+        traza.sesion.accion(.marchaMas, en: traza.t)
+        traza.pedalear(1)
+        #expect(traza.objetivos.last == .vatios(110))
+        traza.sesion.accion(.marchaMenos, en: traza.t)
+        traza.pedalear(1)
+        #expect(traza.objetivos.last == .vatios(105))
+        #expect(traza.sesion.erg?.intensidadTexto == "105\u{00A0}%")
+    }
+
+    @Test("Sin entreno (rodaje libre): rodillo en llano y sin cuenta atrás")
+    func libre() {
+        var traza = TrazaEntreno(nil)
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(10)
+        #expect(traza.objetivos == [.llano])
+        #expect(traza.sonidos.isEmpty)
+        #expect(traza.muestras.count == 10)
+        #expect(traza.sesion.progreso == nil)
+    }
+
+    @Test("Al acabar el entreno se sigue grabando hasta pulsar Terminar")
+    func despuesDelFin() {
+        var traza = TrazaEntreno(workout)
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(40)
+        #expect(traza.sesion.entrenoTerminado)
+        #expect(traza.muestras.count == 40)
+        traza.muestras += traza.sesion.terminar(en: traza.t)
+        #expect(traza.sesion.motor.estado == .terminada)
+    }
+
+    @Test("Si se pierde el rodillo se pausa, y al volver se le manda otra vez el objetivo")
+    func corteRodillo() {
+        var traza = TrazaEntreno(workout)
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(2)
+        traza.sesion.rodilloPerdido(en: traza.t)
+        traza.t += 5
+        traza.sesion.rodilloRecuperado(en: traza.t)
+        let antes = traza.objetivos.count
+        traza.pedalear(1)
+        #expect(traza.objetivos.count == antes + 1)
+        #expect(traza.objetivos.last == .vatios(100))
+        #expect(traza.sesion.tiempoEntreno == 3)
+    }
+}
