@@ -63,9 +63,9 @@ struct SimuladosTests {
         clock.advance(by: 1)
         provider.press(.a)
         clock.advance(by: 0.5)
-        provider.press(.shiftDownLeft)
+        provider.press(.shiftUpLeft)
         clock.advance(by: 0.5)
-        #expect(presses == [.a, .shiftDownLeft])
+        #expect(presses == [.a, .shiftUpLeft])
     }
 
     @Test("Si el rodillo simulado se cae 5 s, vuelve solo en menos de 10 s y recupera el objetivo")
@@ -138,7 +138,7 @@ struct SimKeyMapTests {
     @Test("Teclas → botones de los Click")
     func mapa() {
         #expect(SimKeyMap.button(for: "+") == .shiftUpRight)
-        #expect(SimKeyMap.button(for: "-") == .shiftDownLeft)
+        #expect(SimKeyMap.button(for: "-") == .shiftUpLeft)
         #expect(SimKeyMap.button(for: "a") == .a)
         #expect(SimKeyMap.button(for: "B") == .b)
         #expect(SimKeyMap.button(for: "y") == .y)

@@ -276,7 +276,7 @@ public enum SimKeyMap {
     public static func button(for key: String) -> ZwiftButton? {
         switch key.lowercased() {
         case "+", "=": .shiftUpRight
-        case "-": .shiftDownLeft
+        case "-": .shiftUpLeft
         case "a": .a
         case "b": .b
         case "y": .y

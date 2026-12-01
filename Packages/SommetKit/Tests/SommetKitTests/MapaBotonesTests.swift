@@ -10,6 +10,8 @@ struct MapaBotonesTests {
         let m = MapaBotones.porDefecto
         #expect(m.accion(para: .shiftUpRight) == .marchaMas)
         #expect(m.accion(para: .shiftDownLeft) == .marchaMenos)
+        // El «−» real del Click V2 izquierdo.
+        #expect(m.accion(para: .shiftUpLeft) == .marchaMenos)
         #expect(m.accion(para: .a) == .pausa)
         #expect(m.accion(para: .b) == .saltarIntervalo)
         #expect(m.accion(para: .y) == .intensidadMas)
@@ -50,6 +52,8 @@ struct MapaBotonesTests {
         }
         // Lo del izquierdo sigue funcionando si el izquierdo responde.
         #expect(m.accion(para: .shiftDownLeft) == .marchaMenos)
+        // El «−» real del Click V2 izquierdo.
+        #expect(m.accion(para: .shiftUpLeft) == .marchaMenos)
         #expect(m.accion(para: .z) == .marchaMenos)
     }
 

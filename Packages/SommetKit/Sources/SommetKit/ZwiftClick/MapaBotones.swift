@@ -27,6 +27,9 @@ public struct MapaBotones: Codable, Hashable, Sendable {
     /// Propuesta del manual: + / − marchas, A pausa, B saltar intervalo, Y/Z intensidad ±5 %.
     public static let porDefecto = MapaBotones(asignaciones: [
         ZwiftButton.shiftUpRight.rawValue: .marchaMas,
+        // El «−» del Click V2 izquierdo llega como `shiftUpLeft` (visto con hardware en taylor-zwift
+        // y el 1-dic en SOMMET); `shiftDownLeft` se deja también por si otro mando lo usa.
+        ZwiftButton.shiftUpLeft.rawValue: .marchaMenos,
         ZwiftButton.shiftDownLeft.rawValue: .marchaMenos,
         ZwiftButton.a.rawValue: .pausa,
         ZwiftButton.b.rawValue: .saltarIntervalo,
