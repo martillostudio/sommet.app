@@ -33,6 +33,8 @@ final class Entorno {
     /// Si hay clave de intervals.icu guardada (nunca en modo demo ni en las capturas).
     private(set) var intervalsConectado = false
     @ObservationIgnored private var ticCola: (any ScheduledTask)?
+    /// La sesión de rodaje en marcha (o preparada, o terminada a falta de guardar).
+    private(set) var rodaje: RodajeEnCurso?
     static let cuentaIntervals = "intervals.icu"
 
     @ObservationIgnored private let log = Registro.logger(.app)
@@ -76,6 +78,7 @@ final class Entorno {
             return
         }
         prepararDispositivos(demo: opciones.modoDemo || opciones.carpetaCapturas != nil || preferencias.modoDemo)
+        if let segundos = opciones.segundosEntrenarDemo, opciones.modoDemo { entrenarDemo(segundos) }
     }
 
     /// `-importarTaylor <carpeta>` (relativa: dentro de la carpeta temporal de la app, por el sandbox).
@@ -92,6 +95,76 @@ final class Entorno {
             log.error(
                 "No se pudo importar \(url.path, privacy: .public): \(String(describing: error), privacy: .public)")
         }
+    }
+
+    // MARK: Rodaje
+
+    /// Prepara una sesión (con entreno o rodaje libre). Se empieza desde la pantalla de rodaje.
+    func prepararRodaje(_ workout: Workout?) {
+        if let actual = rodaje, actual.fase == .rodando { return }
+        let perfil = try? RepositorioPerfil(context: contenedor.mainContext).perfil()
+        let preferencias = self.preferencias
+        rodaje = RodajeEnCurso(
+            workout: workout, ftp: perfil?.ftp ?? 185, fcMax: perfil?.fcMax,
+            limitesPotencia: perfil?.limitesZonasPotencia ?? [0.55, 0.75, 0.90, 1.05, 1.20, 1.50],
+            limitesPulso: perfil?.limitesZonasPulso ?? [0.60, 0.70, 0.80, 0.90], carpeta: carpetaSesiones, reloj: reloj,
+            aplicar: { [weak self] objetivo in
+                switch objetivo {
+                case .vatios(let w): self?.hub.apply(.targetPower(watts: w))
+                case .llano: self?.hub.apply(.flat)
+                }
+            },
+            sonar: { s in if preferencias.sonidos { Sonidos.reproducir(s) } })
+    }
+
+    /// Guarda la sesión terminada en Historial y la pone en cola para intervals.icu.
+    func guardarRodaje(sensaciones: Sensacion? = nil, esfuerzo: Int? = nil, notas: String = "") {
+        guard let rodaje, case .terminada(let resumen) = rodaje.fase else { return }
+        do {
+            let archivo = try rodaje.cerrarArchivo()
+            let sesion = Sesion(fecha: rodaje.inicio ?? .now)
+            sesion.nombre = rodaje.nombre
+            sesion.aplicar(resumen, ftp: rodaje.ftp)
+            sesion.archivoMuestras = archivo.lastPathComponent
+            sesion.sensaciones = sensaciones
+            sesion.esfuerzo = esfuerzo
+            sesion.notas = notas
+            try RepositorioSesiones(context: contenedor.mainContext).guardar(sesion: sesion)
+            log.notice("Sesión guardada: «\(rodaje.nombre, privacy: .public)»")
+            if !esTemporal { subir(sesion) }
+        } catch {
+            log.error("No se pudo guardar la sesión: \(String(describing: error), privacy: .public)")
+        }
+        self.rodaje = nil
+    }
+
+    /// `-entrenarDemo <segundos>`: un entreno corto de punta a punta, solo, en modo demo.
+    private func entrenarDemo(_ segundos: Double) {
+        let prueba = Workout(
+            id: "prueba-demo", name: "Prueba de rodaje", category: .threshold, summary: "Entreno corto para probar.",
+            steps: [.steady(seconds: 8, power: 0.5), .steady(seconds: 8, power: 1.0), .steady(seconds: 8, power: 0.6)])
+        reloj.schedule(after: 2) { [weak self] in
+            guard let self else { return }
+            self.prepararRodaje(prueba)
+            self.rodaje?.empezar()
+            self.reloj.schedule(after: segundos) { [weak self] in
+                guard let self, let rodaje = self.rodaje else { return }
+                rodaje.terminar()
+                if case .terminada(let r) = rodaje.fase {
+                    self.log.notice(
+                        "Entreno demo terminado: \(r.segundos) s, media \(r.potenciaMedia ?? 0) W, TSS \(Formato.decimal(r.tss ?? 0, cifras: 1), privacy: .public)"
+                    )
+                }
+                self.guardarRodaje(sensaciones: .bien, esfuerzo: 6, notas: "Prueba automática.")
+                let n = (try? RepositorioSesiones(context: self.contenedor.mainContext).ultimas(5).count) ?? 0
+                self.log.notice("Sesiones en Historial: \(n)")
+            }
+        }
+    }
+
+    func descartarRodaje() {
+        rodaje?.descartar()
+        rodaje = nil
     }
 
     // MARK: Subidas
@@ -210,15 +283,20 @@ final class Entorno {
         }
         let log = self.log
         let preferencias = self.preferencias
-        nuevo.onButtonPress = { botones in
-            let acciones = preferencias.mapaBotones.acciones(para: botones).map(\.nombre)
+        nuevo.onButtonPress = { [weak self] botones in
+            let acciones = preferencias.mapaBotones.acciones(para: botones)
+            let nombres = acciones.map(\.nombre)
             log.notice(
-                "Botón: \(botones.names.joined(separator: " + "), privacy: .public) → \(acciones.isEmpty ? "sin acción" : acciones.joined(separator: ", "), privacy: .public)"
+                "Botón: \(botones.names.joined(separator: " + "), privacy: .public) → \(nombres.isEmpty ? "sin acción" : nombres.joined(separator: ", "), privacy: .public)"
             )
+            for accion in acciones { self?.rodaje?.accion(accion) }
         }
-        nuevo.onTrainerAvailabilityChanged = {
-            log.notice("Rodillo \($0 ? "disponible" : "perdido", privacy: .public)")
+        nuevo.onTrainerAvailabilityChanged = { [weak self] disponible in
+            log.notice("Rodillo \(disponible ? "disponible" : "perdido", privacy: .public)")
+            self?.rodaje?.rodillo(disponible: disponible)
         }
+        nuevo.onDatosRodillo = { [weak self] in self?.rodaje?.datos($0) }
+        nuevo.onPulso = { [weak self] in self?.rodaje?.pulso($0) }
         nuevo.start()
         hub = nuevo
         let ftp = (try? RepositorioPerfil(context: contenedor.mainContext).perfil().ftp) ?? 185

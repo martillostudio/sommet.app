@@ -50,8 +50,11 @@ struct HoyView: View {
                 }
             }
 
-            Button("Empezar") { abrirRodaje() }
-                .buttonStyle(.primario)
+            Button("Empezar") {
+                entorno.prepararRodaje(Ejemplos.workout)
+                abrirRodaje()
+            }
+            .buttonStyle(.primario)
         }
     }
 }
