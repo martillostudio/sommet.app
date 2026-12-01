@@ -35,21 +35,25 @@ public struct SesionEntreno: Sendable {
     public private(set) var motor: MotorSesion
     public private(set) var erg: ControladorERG?
     public private(set) var avisos: MotorAvisos
-    /// Tope de pulso en los tramos de fondo (fin de la Z2 de pulso); `nil` = sin aviso de pulso.
-    public let topePulsoFondo: Int?
+    public let ftp: Int
+    public let fcMax: Int?
+    /// Límites de las zonas de pulso del perfil (fracción de la FC máxima).
+    public let limitesPulso: [Double]
     private var saltado: Double = 0
     private var ultimoObjetivo: ObjetivoRodillo?
     private var tiempoAnterior: Double = 0
     private var finAvisado = false
 
     public init(
-        workout: Workout?, ftp: Int, fcMax: Int? = nil, topePulsoFondo: Int? = nil,
+        workout: Workout?, ftp: Int, fcMax: Int? = nil, limitesPulso: [Double] = [0.60, 0.70, 0.80, 0.90],
         ajustes: MotorSesion.Ajustes = MotorSesion.Ajustes()
     ) {
         self.workout = workout
         motor = MotorSesion(ajustes: ajustes)
         avisos = MotorAvisos(fcMax: fcMax)
-        self.topePulsoFondo = topePulsoFondo
+        self.ftp = ftp
+        self.fcMax = fcMax
+        self.limitesPulso = limitesPulso
         erg = workout.map { ControladorERG(workout: $0, ftp: ftp) }
     }
 
@@ -58,6 +62,16 @@ public struct SesionEntreno: Sendable {
 
     public var progreso: WorkoutProgress? {
         workout?.progress(at: tiempoEntreno)
+    }
+
+    /// Cómo ir en el tramo de ahora (vatios, zona de pulso, cadencia ideal).
+    public var guia: GuiaTramo? { progreso.map { guia($0.segment) } }
+
+    public func guia(_ tramo: WorkoutSegment) -> GuiaTramo {
+        guard let workout, workout.segments.indices.contains(tramo.id) else {
+            return GuiaTramo(tramo: tramo, ftp: ftp, fcMax: fcMax, limitesPulso: limitesPulso)
+        }
+        return workout.guia(tramo.id, ftp: ftp, fcMax: fcMax, limitesPulso: limitesPulso)
     }
 
     public var entrenoTerminado: Bool {
@@ -133,7 +147,8 @@ public struct SesionEntreno: Sendable {
             if avisos.actual != nil { avisos.reiniciar(en: t) }
         } else if let m = paso.muestras.last, let nuevo = avisos.evaluar(lectura(m), en: t) {
             paso.aviso = nuevo
-            paso.sonidos.append(.aviso(nuevo.nivel))
+            // Los de información (cadencia, pulso bajo) solo se ven: así no machacan.
+            if nuevo.nivel >= .aviso { paso.sonidos.append(.aviso(nuevo.nivel)) }
         }
         return paso
     }
@@ -150,12 +165,15 @@ public struct SesionEntreno: Sendable {
     private func lectura(_ m: Muestra) -> LecturaAvisos {
         var l = LecturaAvisos(potencia: m.potencia, cadencia: m.cadencia, pulso: m.pulso, objetivo: m.objetivo)
         guard let s = progreso?.segment else { return l }  // rodaje libre o entreno ya acabado
-        l.rangoCadencia = s.cadenceRange
+        let g = guia(s)
+        l.rangoCadencia = g.rangoCadencia
         l.segundosEnTramo = tiempoEntreno - Double(s.startSeconds)
-        // Fondo: tramo de 5' o más sin pasar de Z2.
-        if let a = s.startPower, max(a, s.endPower ?? a) < 0.76, s.durationSeconds >= 300 {
-            l.topePulso = topePulsoFondo
-        }
+        l.zonaPulso = g.zonaPulso
+        l.rangoPulso = g.rangoPulso
+        // El pulso se mira por bloques de la misma zona (varios tramos cortos de Z2 son un bloque).
+        let bloque = workout?.bloquePulso(s.id)
+        l.segundosEnBloquePulso = tiempoEntreno - Double(bloque?.inicio ?? s.startSeconds)
+        l.tramoEstable = !s.isFree && !s.isRamp && (bloque?.duracion ?? s.durationSeconds) >= 480
         return l
     }
 

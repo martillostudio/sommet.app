@@ -95,7 +95,8 @@ private struct SesionDelPlan: View {
                     }
                     VStack(alignment: .leading, spacing: Espacio.e1) {
                         ForEach(w.segments) { s in
-                            Text(Self.linea(s, ftp: ftp)).estilo(.dato).foregroundStyle(Paleta.textoSecundario)
+                            Text(Self.linea(w, s, ftp: ftp, perfil: perfil)).estilo(.dato).foregroundStyle(
+                                Paleta.textoSecundario)
                         }
                     }
                 }
@@ -109,16 +110,13 @@ private struct SesionDelPlan: View {
         }
     }
 
-    /// «10' · 154 W · 85–95 rpm».
-    static func linea(_ s: WorkoutSegment, ftp: Int) -> String {
+    /// «10' · 154 W · Z3 130–148 ppm · ideal 90 (85–95 rpm)».
+    static func linea(_ w: Workout, _ s: WorkoutSegment, ftp: Int, perfil: Perfil?) -> String {
         let d = s.durationSeconds % 60 == 0 ? "\(s.durationSeconds / 60)'" : "\(s.durationSeconds) s"
-        guard let a = s.startPower, let b = s.endPower else {
-            return "\(d) · libre · \(CadenceGuide.text(s.cadenceRange))"
-        }
-        let wa = Int((a * Double(ftp)).rounded())
-        let wb = Int((b * Double(ftp)).rounded())
-        let vatios = wa == wb ? "\(wa) W" : "\(wa)→\(wb) W"
-        return "\(d) · \(vatios) · \(CadenceGuide.text(s.cadenceRange))"
+        let g = w.guia(
+            s.id, ftp: ftp, fcMax: perfil?.fcMax, limitesPulso: perfil?.limitesZonasPulso ?? [0.60, 0.70, 0.80, 0.90])
+        let pulso = g.textoPulso.map { [$0] } ?? []
+        return ([d, g.textoVatios] + pulso + [g.textoCadencia]).joined(separator: " · ")
     }
 }
 

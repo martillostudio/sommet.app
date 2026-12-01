@@ -172,12 +172,16 @@ private struct Rodando: View {
             HStack(alignment: .top, spacing: Espacio.e12) {
                 VStack(alignment: .leading, spacing: Espacio.e1) {
                     DatoMono("Cadencia", Formato.cadencia(datos.cadenceRpm))
-                    if let rango = sesion.progreso?.segment.cadenceRange {
-                        Text("Pide \(CadenceGuide.text(rango))").estilo(.etiqueta)
-                            .foregroundStyle(Paleta.textoSecundario)
+                    if let guia = sesion.guia {
+                        Text(guia.textoCadencia).estilo(.etiqueta).foregroundStyle(Paleta.textoSecundario)
                     }
                 }
-                DatoMono("Pulso", Formato.pulso(entorno.hub.heartRateBpm))
+                VStack(alignment: .leading, spacing: Espacio.e1) {
+                    DatoMono("Pulso", Formato.pulso(entorno.hub.heartRateBpm))
+                    if let pulso = sesion.guia?.textoPulso {
+                        Text(pulso).estilo(.etiqueta).foregroundStyle(Paleta.textoSecundario)
+                    }
+                }
                 DatoMono("Velocidad", Formato.velocidad(datos.speedKmh))
                 DatoMono("Tiempo", Medida(valor: Formato.duracion(sesion.motor.tiempoActivo), unidad: ""))
                 DatoMono("Distancia", Formato.distancia(sesion.motor.distancia))
@@ -189,10 +193,12 @@ private struct Rodando: View {
                         DatoMono("Ahora", Medida(valor: p.segment.summary, unidad: ""))
                         DatoMono("Queda", Medida(valor: Formato.duracion(p.secondsLeftInSegment), unidad: ""))
                         if let siguiente = p.next {
+                            let g = sesion.guia(siguiente)
                             DatoMono(
                                 "Siguiente",
                                 Medida(
-                                    valor: "\(siguiente.summary) · \(CadenceGuide.text(siguiente.cadenceRange))",
+                                    valor: ([siguiente.summary, g.textoVatios, CadenceGuide.text(g.rangoCadencia)]
+                                        + [g.zonaPulso].compactMap { $0 }).joined(separator: " · "),
                                     unidad: ""))
                         }
                         DatoMono("Entreno", Medida(valor: Formato.duracion(p.secondsLeftInWorkout), unidad: ""))

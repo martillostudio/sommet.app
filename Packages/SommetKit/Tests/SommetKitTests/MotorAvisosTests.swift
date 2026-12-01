@@ -33,7 +33,7 @@ struct MotorAvisosTests {
         #expect(durante(&m, 20, desde: 0, baja).isEmpty)
         let nuevos = durante(&m, 2, desde: 20, baja)
         #expect(nuevos.map(\.tipo) == [.potenciaBaja])
-        #expect(m.actual?.texto.contains("130 W de 154 W") == true)
+        #expect(m.actual?.texto == "No llegas: 130 de 154 W. Si te cuesta mantenerlo, baja un 5 % con −.")
         m.evaluar(erg, en: 22)
         #expect(m.actual == nil)
     }
@@ -65,7 +65,7 @@ struct MotorAvisosTests {
         lenta.cadencia = 72
         let nuevos = durante(&m, 16, desde: 0, lenta)
         #expect(nuevos.map(\.tipo) == [.cadenciaBaja])
-        #expect(m.actual?.texto == "Cadencia baja: 72 rpm. Este tramo pide 85–95 rpm.")
+        #expect(m.actual?.texto.hasPrefix("Cadencia baja (72 rpm): sube a 85–95 rpm. En ERG") == true)
         var rapida = erg
         rapida.cadencia = 104
         m.evaluar(rapida, en: 16)
@@ -94,14 +94,66 @@ struct MotorAvisosTests {
         #expect(m.actual == nil)
     }
 
-    @Test("Pulso por encima del tope de Z2 en fondo durante 60 s")
-    func pulsoZona() {
+    @Test("Pulso por encima de la zona del tramo durante 60 s: aflojar")
+    func pulsoAlto() {
         var m = MotorAvisos(fcMax: 185)
         var fondo = erg
         fondo.pulso = 138
-        fondo.topePulso = 130
+        fondo.zonaPulso = "Z2"
+        fondo.rangoPulso = 111...130
         #expect(durante(&m, 60, desde: 0, fondo).isEmpty)
-        #expect(durante(&m, 1, desde: 60, fondo).map(\.tipo) == [.pulsoFueraDeZona])
+        #expect(durante(&m, 1, desde: 60, fondo).map(\.tipo) == [.pulsoAlto])
+        #expect(m.actual?.texto == "Pulso alto: 138 ppm, por encima de Z2 (hasta 130). Afloja: baja un 5 % con −.")
+    }
+
+    @Test("El pulso no se mira en los 2 primeros minutos del tramo")
+    func retrasoPulso() {
+        var m = MotorAvisos(fcMax: 185)
+        var l = erg
+        l.pulso = 150
+        l.zonaPulso = "Z2"
+        l.rangoPulso = 111...130
+        for i in 0..<119 {
+            l.segundosEnTramo = Double(i)
+            m.evaluar(l, en: Double(i))
+        }
+        #expect(m.actual == nil)
+    }
+
+    @Test("Pulso por debajo de la zona 2' en un tramo estable: subir si vas cómodo")
+    func pulsoBajo() {
+        var m = MotorAvisos(fcMax: 185)
+        var l = erg
+        l.pulso = 118
+        l.zonaPulso = "Z3"
+        l.rangoPulso = 130...148
+        #expect(durante(&m, 200, desde: 0, l).isEmpty)  // tramo no estable (rampa, corto)
+        l.tramoEstable = true
+        let nuevos = durante(&m, 121, desde: 200, l)
+        #expect(nuevos.map(\.tipo) == [.pulsoBajo])
+        #expect(m.actual?.texto.hasSuffix("Si vas cómodo, sube un 5 % con +.") == true)
+    }
+
+    @Test("En fuerza, cadencia alta: bajarla para hacer fuerza")
+    func fuerza() {
+        var m = MotorAvisos(fcMax: 185)
+        var l = erg
+        l.rangoCadencia = 50...60
+        l.cadencia = 75
+        durante(&m, 16, desde: 0, l)
+        #expect(m.actual?.tipo == .cadenciaAlta)
+        #expect(m.actual?.texto.contains("esa es la fuerza que buscamos") == true)
+    }
+
+    @Test("No llegar con la cadencia baja: el aviso dice que subas la cadencia")
+    func noLlegarPorCadencia() {
+        var m = MotorAvisos(fcMax: 185)
+        var l = erg
+        l.potencia = 120
+        l.cadencia = 65
+        durante(&m, 21, desde: 0, l)
+        #expect(m.actual?.tipo == .potenciaBaja)
+        #expect(m.actual?.texto.contains("con la cadencia baja (65 rpm). Sube a 85–95 rpm") == true)
     }
 
     @Test("Pulso muy alto: alerta que gana a los demás avisos")
