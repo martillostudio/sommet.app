@@ -10,6 +10,38 @@ public enum Sensacion: String, CaseIterable, Sendable {
     case muyBien
 }
 
+/// «¿Cómo vienes?» antes de empezar (un toque). Se guarda en `Sesion.sensaciones`; el plan lo usará.
+public enum ComoVienes: String, CaseIterable, Sendable {
+    case bien
+    case normal
+    case cansado
+
+    public var nombre: String {
+        switch self {
+        case .bien: "Bien"
+        case .normal: "Normal"
+        case .cansado: "Cansado"
+        }
+    }
+
+    public var sensacion: Sensacion {
+        switch self {
+        case .bien: .bien
+        case .normal: .normal
+        case .cansado: .mal
+        }
+    }
+
+    public init?(_ sensacion: Sensacion?) {
+        switch sensacion {
+        case .bien, .muyBien: self = .bien
+        case .normal: self = .normal
+        case .mal, .muyMal: self = .cansado
+        case nil: return nil
+        }
+    }
+}
+
 public enum EstadoSubida: String, Sendable {
     case pendiente
     case subiendo
