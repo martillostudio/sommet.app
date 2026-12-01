@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SommetBluetooth
+import SommetConnectors
 import SommetData
 import SommetDesign
 import SommetKit
@@ -27,6 +28,12 @@ final class Entorno {
     @ObservationIgnored let carpetaSesiones: URL
     /// Sesiones que se quedaron a medias (la app se cerró rodando): se ofrecen al abrir.
     private(set) var sesionesAMedias: [SesionGrabada] = []
+    /// Cola de subidas a intervals.icu (y a Strava o Garmin cuando se puedan usar).
+    @ObservationIgnored private(set) var cola: ColaSubidas
+    /// Si hay clave de intervals.icu guardada (nunca en modo demo ni en las capturas).
+    private(set) var intervalsConectado = false
+    @ObservationIgnored private var ticCola: (any ScheduledTask)?
+    static let cuentaIntervals = "intervals.icu"
 
     @ObservationIgnored private let log = Registro.logger(.app)
     @ObservationIgnored private let reloj = SystemClock()
@@ -48,6 +55,8 @@ final class Entorno {
         preferencias = Self.abrirPreferencias(temporal: temporal, opciones: opciones)
         hub = DeviceHub(provider: SinDispositivos(), memory: InMemoryDeviceMemory(), clock: reloj)
         entrenoDeEjemplo = EntrenoDeEjemplo(ftp: 185, reloj: reloj, aplicar: { _ in })
+        cola = ColaSubidas(
+            context: contenedor.mainContext, carpetaSesiones: carpetaSesiones, conectores: [], reloj: reloj)
 
         do {
             try ConfiguracionInicial.crearSiFalta(en: contenedor.mainContext)
@@ -57,6 +66,7 @@ final class Entorno {
 
         buscarSesionesAMedias()
         if let carpeta = opciones.carpetaImportarTaylor { importarTaylorAlAbrir(carpeta) }
+        configurarCola(clave: temporal ? nil : Llavero.leer(cuenta: Self.cuentaIntervals))
 
         if opciones.modoCaptura {
             log.notice("Arranque en modo captura")
@@ -82,6 +92,48 @@ final class Entorno {
             log.error(
                 "No se pudo importar \(url.path, privacy: .public): \(String(describing: error), privacy: .public)")
         }
+    }
+
+    // MARK: Subidas
+
+    /// Rehace la cola con la clave de intervals.icu y la procesa ahora y cada 5 minutos.
+    func configurarCola(clave: String?) {
+        intervalsConectado = !(clave ?? "").isEmpty
+        cola = ColaSubidas(
+            context: contenedor.mainContext, carpetaSesiones: carpetaSesiones,
+            conectores: [ConectorIntervals(clave: clave), ConectorDesactivado.strava, ConectorDesactivado.garmin],
+            reloj: reloj)
+        ticCola?.cancel()
+        procesarColaYProgramar()
+    }
+
+    private func procesarColaYProgramar() {
+        let cola = self.cola
+        Task { await cola.procesar() }
+        ticCola = reloj.schedule(after: 300) { [weak self] in self?.procesarColaYProgramar() }
+    }
+
+    /// Guarda la clave en el Llavero si intervals.icu la acepta. Devuelve el nombre del atleta.
+    func conectarIntervals(clave: String) async throws -> String {
+        let limpia = clave.trimmingCharacters(in: .whitespacesAndNewlines)
+        let nombre = try await ConectorIntervals(clave: limpia).comprobar()
+        Llavero.guardar(limpia, cuenta: Self.cuentaIntervals)
+        try? cola.reintentarTodo()
+        configurarCola(clave: limpia)
+        return nombre
+    }
+
+    func desconectarIntervals() {
+        Llavero.borrar(cuenta: Self.cuentaIntervals)
+        configurarCola(clave: nil)
+    }
+
+    /// Pone una sesión en cola y lo intenta ya.
+    func subir(_ sesion: Sesion) {
+        try? cola.encolar(sesion)
+        try? cola.reintentarTodo()
+        let cola = self.cola
+        Task { await cola.procesar() }
     }
 
     // MARK: Sesiones a medias

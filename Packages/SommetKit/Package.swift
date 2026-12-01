@@ -25,14 +25,14 @@ let package = Package(
         .target(name: "SommetBluetooth", dependencies: ["SommetKit"]),
         .target(name: "SommetData", dependencies: ["SommetKit"]),
         .target(name: "SommetDesign", dependencies: ["SommetKit"], resources: [.copy("Fuentes")]),
-        .target(name: "SommetConnectors", dependencies: ["SommetKit"]),
+        .target(name: "SommetConnectors", dependencies: ["SommetKit", "SommetData", "SommetFIT"]),
         .target(name: "SommetFIT", dependencies: ["SommetKit"]),
 
         .testTarget(name: "SommetKitTests", dependencies: ["SommetKit"], resources: [.copy("Recursos")]),
         .testTarget(name: "SommetBluetoothTests", dependencies: ["SommetBluetooth", "SommetKit"]),
         .testTarget(name: "SommetDataTests", dependencies: ["SommetData", "SommetKit"]),
         .testTarget(name: "SommetDesignTests", dependencies: ["SommetDesign", "SommetKit"]),
-        .testTarget(name: "SommetConnectorsTests", dependencies: ["SommetConnectors"]),
+        .testTarget(name: "SommetConnectorsTests", dependencies: ["SommetConnectors", "SommetKit", "SommetData"]),
         .testTarget(name: "SommetFITTests", dependencies: ["SommetFIT", "SommetKit"]),
     ]
 )

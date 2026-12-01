@@ -1,0 +1,119 @@
+import Foundation
+import SommetKit
+
+/// La red, detrás de un protocolo: en los tests se usa un servidor simulado.
+public protocol ClienteHTTP: Sendable {
+    func enviar(_ peticion: URLRequest) async throws -> (Data, HTTPURLResponse)
+}
+
+public struct ClienteURLSession: ClienteHTTP {
+    public init() {}
+
+    public func enviar(_ peticion: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let (datos, respuesta) = try await URLSession.shared.data(for: peticion)
+        guard let http = respuesta as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        return (datos, http)
+    }
+}
+
+/// intervals.icu: recibe siempre las sesiones.
+///
+/// API comprobada con la cuenta del usuario en `taylor-zwift`: `POST /api/v1/athlete/0/activities`
+/// con el `.fit` en un formulario multipart (campo `file`), `name`, `description` y `external_id`
+/// en la URL, y autenticación básica con usuario `API_KEY` y la clave personal (intervals.icu →
+/// Settings → Developer Settings) como contraseña. `athlete/0` es el dueño de la clave.
+public struct ConectorIntervals: ConectorSubida {
+    public static let base = URL(string: "https://intervals.icu/api/v1")
+    public let conector = Conector.intervals
+    let clave: String?
+    let atleta: String
+    let cliente: any ClienteHTTP
+
+    public init(clave: String?, atleta: String = "0", cliente: any ClienteHTTP = ClienteURLSession()) {
+        self.clave = clave
+        self.atleta = atleta
+        self.cliente = cliente
+    }
+
+    public var disponibilidad: Disponibilidad {
+        (clave ?? "").isEmpty
+            ? .desactivado("Falta la clave de API de intervals.icu (Settings → Developer Settings). Pégala en Ajustes.")
+            : .listo
+    }
+
+    public func peticionSubida(fit: Data, datos: DatosSubida) -> URLRequest {
+        var componentes = URLComponents()
+        componentes.scheme = "https"
+        componentes.host = "intervals.icu"
+        componentes.path = "/api/v1/athlete/\(atleta)/activities"
+        componentes.queryItems = [
+            URLQueryItem(name: "name", value: datos.nombre),
+            URLQueryItem(name: "description", value: datos.descripcion),
+            URLQueryItem(name: "external_id", value: "sommet-\(datos.id.uuidString)"),
+        ]
+        let frontera = "sommet-\(UUID().uuidString)"
+        var cuerpo = Data()
+        cuerpo.append(
+            Data(
+                "--\(frontera)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(datos.id.uuidString).fit\"\r\nContent-Type: application/octet-stream\r\n\r\n"
+                    .utf8))
+        cuerpo.append(fit)
+        cuerpo.append(Data("\r\n--\(frontera)--\r\n".utf8))
+
+        var p = URLRequest(url: componentes.url ?? URL(fileURLWithPath: "/"))
+        p.httpMethod = "POST"
+        p.setValue(autorizacion, forHTTPHeaderField: "Authorization")
+        p.setValue("multipart/form-data; boundary=\(frontera)", forHTTPHeaderField: "Content-Type")
+        p.httpBody = cuerpo
+        return p
+    }
+
+    public func subir(fit: Data, datos: DatosSubida) async throws -> String {
+        guard disponibilidad == .listo else { throw ErrorSubida.noConectado }
+        let datosRespuesta = try await enviar(peticionSubida(fit: fit, datos: datos))
+        return Self.idActividad(en: datosRespuesta) ?? "?"
+    }
+
+    /// Comprueba la clave y devuelve el nombre del atleta.
+    public func comprobar() async throws -> String {
+        guard disponibilidad == .listo else { throw ErrorSubida.noConectado }
+        var componentes = URLComponents()
+        componentes.scheme = "https"
+        componentes.host = "intervals.icu"
+        componentes.path = "/api/v1/athlete/\(atleta)"
+        var p = URLRequest(url: componentes.url ?? URL(fileURLWithPath: "/"))
+        p.setValue(autorizacion, forHTTPHeaderField: "Authorization")
+        let datos = try await enviar(p)
+        let json = (try? JSONSerialization.jsonObject(with: datos)) as? [String: Any]
+        return (json?["name"] as? String) ?? (json?["firstname"] as? String) ?? "tu cuenta"
+    }
+
+    private var autorizacion: String {
+        "Basic " + Data("API_KEY:\(clave ?? "")".utf8).base64EncodedString()
+    }
+
+    private func enviar(_ p: URLRequest) async throws -> Data {
+        let (datos, respuesta): (Data, HTTPURLResponse)
+        do {
+            (datos, respuesta) = try await cliente.enviar(p)
+        } catch is URLError {
+            throw ErrorSubida.sinRed
+        }
+        switch respuesta.statusCode {
+        case 200..<300: return datos
+        case 401, 403: throw ErrorSubida.claveIncorrecta
+        case 429, 500..<600: throw ErrorSubida.servidor(respuesta.statusCode)
+        default: throw ErrorSubida.rechazada(respuesta.statusCode, String(decoding: datos.prefix(200), as: UTF8.self))
+        }
+    }
+
+    /// El id de la actividad creada: `{"id": "i…"}`, `{"activities": [{"id": …}]}` o `[{"id": …}]`.
+    static func idActividad(en datos: Data) -> String? {
+        let json = try? JSONSerialization.jsonObject(with: datos)
+        if let objeto = json as? [String: Any] {
+            if let id = objeto["id"] as? String { return id }
+            if let lista = objeto["activities"] as? [[String: Any]] { return lista.first?["id"] as? String }
+        }
+        return (json as? [[String: Any]])?.first?["id"] as? String
+    }
+}

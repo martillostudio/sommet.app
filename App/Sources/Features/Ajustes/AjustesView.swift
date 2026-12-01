@@ -29,6 +29,8 @@ struct AjustesView: View {
 
             seccion("Bici") { BiciAjustes() }
 
+            seccion("Subir sesiones") { ConexionesView() }
+
             seccion("Importar de taylor-zwift") { ImportarTaylorView() }
 
             seccion("Botones de los mandos") { BotonesAjustes() }

@@ -111,7 +111,8 @@ public struct RepositorioSesiones {
 
     /// Apunta cómo va la subida de `sesion` a `conector`.
     public func marcarSubida(
-        _ sesion: Sesion, conector: Conector, estado: EstadoSubida, idRemoto: String? = nil, error: String? = nil
+        _ sesion: Sesion, conector: Conector, estado: EstadoSubida, idRemoto: String? = nil, error: String? = nil,
+        fecha: Date = .now
     ) throws {
         let subida: SubidaSesion
         if let existente = (sesion.subidas ?? []).first(where: { $0.conector == conector.rawValue }) {
@@ -122,20 +123,24 @@ public struct RepositorioSesiones {
             subida.sesion = sesion
         }
         subida.estado = estado.rawValue
-        subida.actualizado = .now
+        subida.actualizado = fecha
         if estado == .subiendo { subida.intentos += 1 }
         if let idRemoto { subida.idRemoto = idRemoto }
         subida.ultimoError = error
         try context.save()
     }
 
-    /// Sesiones que quedan por subir a `conector` (pendientes o con error), de la más antigua a la más nueva.
+    /// Sesiones que quedan por subir a `conector` (pendientes, con error que se reintenta o que se
+    /// quedaron «subiendo» porque la app se cerró), de la más antigua a la más nueva.
     public func pendientesDeSubir(a conector: Conector) throws -> [Sesion] {
         let nombre = conector.rawValue
         let pendiente = EstadoSubida.pendiente.rawValue
         let fallida = EstadoSubida.error.rawValue
+        let subiendo = EstadoSubida.subiendo.rawValue
         let descriptor = FetchDescriptor<SubidaSesion>(
-            predicate: #Predicate { $0.conector == nombre && ($0.estado == pendiente || $0.estado == fallida) })
+            predicate: #Predicate {
+                $0.conector == nombre && ($0.estado == pendiente || $0.estado == fallida || $0.estado == subiendo)
+            })
         return try context.fetch(descriptor).compactMap(\.sesion).sorted { $0.fecha < $1.fecha }
     }
 }
