@@ -34,6 +34,14 @@ public final class Preferencias {
     }
     /// Cuenta atrás y avisos sonoros durante el rodaje.
     public var sonidos: Bool { didSet { defaults.set(sonidos, forKey: Clave.sonidos) } }
+    /// Lunes en que empezó el plan; `nil` = aún no se ha dicho en qué semana estás.
+    public var inicioPlan: Date? {
+        didSet { defaults.set(inicioPlan?.timeIntervalSince1970, forKey: Clave.inicioPlan) }
+    }
+    /// Sesiones del plan movidas de día: «s1-Sáb-z2-90» → «Dom» (como en `taylor-zwift`).
+    public var sesionesMovidas: [String: String] {
+        didSet { defaults.set(sesionesMovidas, forKey: Clave.movidas) }
+    }
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -44,6 +52,8 @@ public final class Preferencias {
         static let demo = "modoDemo"
         static let primera = "primeraConfiguracionHecha"
         static let sonidos = "sonidos"
+        static let inicioPlan = "inicioPlan"
+        static let movidas = "sesionesMovidas"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -56,5 +66,7 @@ public final class Preferencias {
         modoDemo = defaults.bool(forKey: Clave.demo)
         primeraConfiguracionHecha = defaults.bool(forKey: Clave.primera)
         sonidos = defaults.object(forKey: Clave.sonidos) as? Bool ?? true
+        inicioPlan = (defaults.object(forKey: Clave.inicioPlan) as? Double).map(Date.init(timeIntervalSince1970:))
+        sesionesMovidas = defaults.dictionary(forKey: Clave.movidas) as? [String: String] ?? [:]
     }
 }

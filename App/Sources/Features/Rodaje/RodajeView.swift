@@ -158,6 +158,10 @@ private struct Rodando: View {
                 }
             }
 
+            if let aviso = sesion.avisos.actual {
+                Aviso(aviso.nivel == .alerta ? "Alerta · \(aviso.texto)" : aviso.texto)
+            }
+
             HStack(alignment: .lastTextBaseline, spacing: Espacio.e8) {
                 CifraProtagonista(Formato.potencia(datos.powerWatts), tamano: 160)
                 if case .vatios(let w) = sesion.objetivoActual {
@@ -166,7 +170,13 @@ private struct Rodando: View {
             }
 
             HStack(alignment: .top, spacing: Espacio.e12) {
-                DatoMono("Cadencia", Formato.cadencia(datos.cadenceRpm))
+                VStack(alignment: .leading, spacing: Espacio.e1) {
+                    DatoMono("Cadencia", Formato.cadencia(datos.cadenceRpm))
+                    if let rango = sesion.progreso?.segment.cadenceRange {
+                        Text("Pide \(CadenceGuide.text(rango))").estilo(.etiqueta)
+                            .foregroundStyle(Paleta.textoSecundario)
+                    }
+                }
                 DatoMono("Pulso", Formato.pulso(entorno.hub.heartRateBpm))
                 DatoMono("Velocidad", Formato.velocidad(datos.speedKmh))
                 DatoMono("Tiempo", Medida(valor: Formato.duracion(sesion.motor.tiempoActivo), unidad: ""))
@@ -179,7 +189,11 @@ private struct Rodando: View {
                         DatoMono("Ahora", Medida(valor: p.segment.summary, unidad: ""))
                         DatoMono("Queda", Medida(valor: Formato.duracion(p.secondsLeftInSegment), unidad: ""))
                         if let siguiente = p.next {
-                            DatoMono("Siguiente", Medida(valor: siguiente.summary, unidad: ""))
+                            DatoMono(
+                                "Siguiente",
+                                Medida(
+                                    valor: "\(siguiente.summary) · \(CadenceGuide.text(siguiente.cadenceRange))",
+                                    unidad: ""))
                         }
                         DatoMono("Entreno", Medida(valor: Formato.duracion(p.secondsLeftInWorkout), unidad: ""))
                     }

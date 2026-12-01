@@ -11,6 +11,8 @@ public enum Sonido: Equatable, Sendable {
     case cuentaAtras(Int)
     case cambioDeTramo
     case finDelEntreno
+    /// Aparece un aviso (pasarse, no llegar, cadencia, pulso).
+    case aviso(AvisoRodaje.Nivel)
 }
 
 /// Lo que pasa en un paso de la sesión.
@@ -19,6 +21,8 @@ public struct PasoSesion: Equatable, Sendable {
     /// Nuevo objetivo para el rodillo (solo cuando cambia).
     public var objetivo: ObjetivoRodillo?
     public var sonidos: [Sonido] = []
+    /// Aviso que acaba de aparecer.
+    public var aviso: AvisoRodaje?
 }
 
 /// Una sesión de entreno: el motor de sesión, el ERG y el reloj del entreno juntos.
@@ -30,14 +34,22 @@ public struct SesionEntreno: Sendable {
     public let workout: Workout?
     public private(set) var motor: MotorSesion
     public private(set) var erg: ControladorERG?
+    public private(set) var avisos: MotorAvisos
+    /// Tope de pulso en los tramos de fondo (fin de la Z2 de pulso); `nil` = sin aviso de pulso.
+    public let topePulsoFondo: Int?
     private var saltado: Double = 0
     private var ultimoObjetivo: ObjetivoRodillo?
     private var tiempoAnterior: Double = 0
     private var finAvisado = false
 
-    public init(workout: Workout?, ftp: Int, ajustes: MotorSesion.Ajustes = MotorSesion.Ajustes()) {
+    public init(
+        workout: Workout?, ftp: Int, fcMax: Int? = nil, topePulsoFondo: Int? = nil,
+        ajustes: MotorSesion.Ajustes = MotorSesion.Ajustes()
+    ) {
         self.workout = workout
         motor = MotorSesion(ajustes: ajustes)
+        avisos = MotorAvisos(fcMax: fcMax)
+        self.topePulsoFondo = topePulsoFondo
         erg = workout.map { ControladorERG(workout: $0, ftp: ftp) }
     }
 
@@ -116,6 +128,13 @@ public struct SesionEntreno: Sendable {
         }
         paso.sonidos = sonidos(desde: tiempoAnterior, hasta: tiempoEntreno)
         tiempoAnterior = tiempoEntreno
+
+        if motor.estado != .rodando {
+            if avisos.actual != nil { avisos.reiniciar(en: t) }
+        } else if let m = paso.muestras.last, let nuevo = avisos.evaluar(lectura(m), en: t) {
+            paso.aviso = nuevo
+            paso.sonidos.append(.aviso(nuevo.nivel))
+        }
         return paso
     }
 
@@ -125,6 +144,19 @@ public struct SesionEntreno: Sendable {
 
     public mutating func descartar() {
         motor.descartar()
+    }
+
+    /// Lo que mira el motor de avisos: la última muestra y lo que pide el tramo de ahora.
+    private func lectura(_ m: Muestra) -> LecturaAvisos {
+        var l = LecturaAvisos(potencia: m.potencia, cadencia: m.cadencia, pulso: m.pulso, objetivo: m.objetivo)
+        guard let s = progreso?.segment else { return l }  // rodaje libre o entreno ya acabado
+        l.rangoCadencia = s.cadenceRange
+        l.segundosEnTramo = tiempoEntreno - Double(s.startSeconds)
+        // Fondo: tramo de 5' o más sin pasar de Z2.
+        if let a = s.startPower, max(a, s.endPower ?? a) < 0.76, s.durationSeconds >= 300 {
+            l.topePulso = topePulsoFondo
+        }
+        return l
     }
 
     // MARK: Sonidos

@@ -16,6 +16,7 @@ enum Sonidos {
                 case .cuentaAtras: "Tink"
                 case .cambioDeTramo: "Glass"
                 case .finDelEntreno: "Hero"
+                case .aviso(let nivel): nivel == .alerta ? "Sosumi" : "Funk"
                 }
             NSSound(named: NSSound.Name(nombre))?.play()
         #else
@@ -24,6 +25,7 @@ enum Sonidos {
                 case .cuentaAtras: 1103
                 case .cambioDeTramo: 1104
                 case .finDelEntreno: 1025
+                case .aviso(let nivel): nivel == .alerta ? 1005 : 1057
                 }
             AudioServicesPlaySystemSound(id)
         #endif

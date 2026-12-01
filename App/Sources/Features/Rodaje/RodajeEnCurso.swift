@@ -54,7 +54,11 @@ final class RodajeEnCurso {
         self.reloj = reloj
         self.aplicar = aplicar
         self.sonar = sonar
-        sesion = SesionEntreno(workout: workout, ftp: ftp)
+        // Tope de pulso en los tramos de fondo: el final de la Z2 de pulso del perfil.
+        let topeFondo = fcMax.flatMap { fc in
+            limitesPulso.count > 1 ? Int((Double(fc) * limitesPulso[1]).rounded()) : nil
+        }
+        sesion = SesionEntreno(workout: workout, ftp: ftp, fcMax: fcMax, topePulsoFondo: topeFondo)
         grabadorURL = carpeta.appendingPathComponent("\(id.uuidString).\(GrabadorSesion.extensionArchivo)")
     }
 
@@ -147,6 +151,9 @@ final class RodajeEnCurso {
         if let objetivo = paso.objetivo {
             aplicar(objetivo)
             log.notice("Objetivo al rodillo: \(String(describing: objetivo), privacy: .public)")
+        }
+        if let aviso = paso.aviso {
+            log.notice("Aviso (\(String(describing: aviso.tipo), privacy: .public)): \(aviso.texto, privacy: .public)")
         }
         for s in paso.sonidos {
             sonar(s)

@@ -150,3 +150,29 @@ struct SesionEntrenoTests {
         #expect(traza.sesion.tiempoEntreno == 3)
     }
 }
+
+@Suite("Sesión de entreno · avisos")
+struct SesionEntrenoAvisosTests {
+    @Test("Pedalear por debajo del objetivo en ERG avisa y suena")
+    func noLlegar() {
+        let w = Workout(
+            id: "a", name: "a", category: .tempo, summary: "", steps: [.steady(seconds: 120, power: 0.8)])
+        var traza = TrazaEntreno(w, ftp: 200)
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(35, vatios: 120)
+        #expect(traza.sesion.avisos.actual?.tipo == .potenciaBaja)
+        #expect(traza.sonidos.contains { $0.1 == .aviso(.aviso) })
+    }
+
+    @Test("La cadencia de cada tramo: 100 rpm pedidas y vas a 90")
+    func cadenciaDelTramo() {
+        let w = Workout(
+            id: "c", name: "c", category: .endurance, summary: "",
+            steps: [.cadence(seconds: 120, power: 0.6, rpm: 100)])
+        var traza = TrazaEntreno(w, ftp: 200)
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(30, vatios: 120, rpm: 90)
+        #expect(traza.sesion.avisos.actual?.tipo == .cadenciaBaja)
+        #expect(traza.sesion.avisos.actual?.texto.contains("95–105 rpm") == true)
+    }
+}

@@ -22,6 +22,20 @@ struct PreferenciasTests {
         #expect(!p.modoDemo)
         #expect(!p.primeraConfiguracionHecha)
         #expect(p.sonidos)
+        #expect(p.inicioPlan == nil)
+        #expect(p.sesionesMovidas.isEmpty)
+    }
+
+    @Test("El inicio del plan y las sesiones movidas se guardan")
+    func plan() {
+        let d = defaults()
+        let p = Preferencias(defaults: d)
+        let lunes = Date(timeIntervalSince1970: 1_794_783_600)
+        p.inicioPlan = lunes
+        p.sesionesMovidas = ["s1-Sáb-z2-90": "Dom"]
+        let otra = Preferencias(defaults: d)
+        #expect(otra.inicioPlan == lunes)
+        #expect(otra.sesionesMovidas == ["s1-Sáb-z2-90": "Dom"])
     }
 
     @Test("Lo que se cambia se guarda y se recupera al volver a abrir")
