@@ -14,7 +14,7 @@ Idioma de la app, de los commits y de la documentación: **español**.
 - Mínimos: **macOS 14, iOS/iPadOS 17**.
 - Estado de la UI: `@Observable`. Persistencia: **SwiftData**, con el esquema listo para CloudKit (ver «Datos»).
 - Bluetooth: **CoreBluetooth**, sin librerías de terceros.
-- Dependencias externas permitidas: `garmin/fit-swift-sdk` (exportar .fit). Para cualquier otra, pregunta antes.
+- Sin dependencias externas. `garmin/fit-swift-sdk` está **descartado**: su licencia (FIT Protocol License Agreement) prohíbe distribuirlo bajo licencias como la GPL; el `.fit` lo escribe un codificador propio en `SommetFIT` (decisión del 30-nov-2026). Para añadir cualquier dependencia, pregunta antes.
 - Proyecto generado con **XcodeGen** (`project.yml`). No edites el `.xcodeproj` a mano: edita `project.yml` y regenera.
 - Licencia GPL-3.0.
 
@@ -38,7 +38,7 @@ sommet-app/
 │   │   ├── SommetData/       ← modelos SwiftData y repositorios
 │   │   ├── SommetDesign/     ← tokens de marca y componentes SwiftUI
 │   │   ├── SommetConnectors/ ← intervals.icu, Strava, Garmin, cola de subidas
-│   │   └── SommetFIT/        ← envoltorio de fit-swift-sdk
+│   │   └── SommetFIT/        ← codificador FIT propio (sin el SDK de Garmin)
 │   └── Tests/…               ← un target de tests por módulo
 ├── tools/                    ← scripts fuera de la app (p. ej. generar perfiles de puertos)
 └── docs/                     ← producto, pantallas, datos, decisiones, plan

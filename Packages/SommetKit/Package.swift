@@ -17,7 +17,7 @@ let package = Package(
         .library(name: "SommetDesign", targets: ["SommetDesign"]),
         // intervals.icu, Strava, Garmin y cola de subidas.
         .library(name: "SommetConnectors", targets: ["SommetConnectors"]),
-        // Envoltorio de fit-swift-sdk (la dependencia se añade cuando se exporte el .fit).
+        // Codificador FIT propio (el SDK de Garmin tiene una licencia incompatible con la GPL).
         .library(name: "SommetFIT", targets: ["SommetFIT"]),
     ],
     targets: [
@@ -33,6 +33,6 @@ let package = Package(
         .testTarget(name: "SommetDataTests", dependencies: ["SommetData", "SommetKit"]),
         .testTarget(name: "SommetDesignTests", dependencies: ["SommetDesign", "SommetKit"]),
         .testTarget(name: "SommetConnectorsTests", dependencies: ["SommetConnectors"]),
-        .testTarget(name: "SommetFITTests", dependencies: ["SommetFIT"]),
+        .testTarget(name: "SommetFITTests", dependencies: ["SommetFIT", "SommetKit"]),
     ]
 )

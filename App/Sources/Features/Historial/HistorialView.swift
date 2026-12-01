@@ -1,8 +1,10 @@
 import SommetData
 import SommetDesign
+import SommetFIT
 import SommetKit
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// ¿Qué he hecho y estoy mejorando?
 struct HistorialView: View {
@@ -81,6 +83,8 @@ struct SesionDetalle: View {
     @Environment(Entorno.self) private var entorno
     @Environment(\.desplazable) private var desplazable
     @Query private var perfiles: [Perfil]
+    @State private var exportando: ArchivoFIT?
+    @State private var avisoExportar: String?
     let sesion: Sesion
     let cerrar: () -> Void
 
@@ -177,6 +181,20 @@ struct SesionDetalle: View {
             if !sesion.notas.isEmpty {
                 Text(sesion.notas).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
             }
+
+            if let grabada, let resumen {
+                HStack(spacing: Espacio.e3) {
+                    Button("Exportar .fit") {
+                        exportando = ArchivoFIT(
+                            datos: CodificadorFIT.codificar(
+                                cabecera: grabada.cabecera, muestras: grabada.muestras, resumen: resumen))
+                    }
+                    .buttonStyle(.secundario)
+                    Text("Para importarlo a mano en intervals.icu, Garmin Connect o Strava.")
+                        .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                }
+            }
+            if let avisoExportar { Aviso(avisoExportar) }
         }
         .padding(Espacio.e8)
 
@@ -185,9 +203,43 @@ struct SesionDetalle: View {
         }
         .frame(minWidth: 720, minHeight: 640)
         .background(Paleta.fondo)
+        .fileExporter(
+            isPresented: Binding(get: { exportando != nil }, set: { if !$0 { exportando = nil } }),
+            document: exportando, contentType: ArchivoFIT.tipo, defaultFilename: nombreArchivo
+        ) { resultado in
+            if case .failure = resultado {
+                avisoExportar = "No se pudo guardar el .fit. Prueba en otra carpeta."
+            }
+            exportando = nil
+        }
+    }
+
+    private var nombreArchivo: String {
+        let fecha = sesion.fecha.formatted(.iso8601.year().month().day())
+        return "\(fecha) \(sesion.nombre)".replacingOccurrences(of: "/", with: "-")
     }
 
     private func nombreDuracion(_ s: Int) -> String {
         s < 60 ? "\(s) s" : "\(s / 60) min"
+    }
+}
+
+/// Un .fit listo para guardar con el panel del sistema.
+struct ArchivoFIT: FileDocument {
+    static let tipo = UTType(filenameExtension: "fit", conformingTo: .data) ?? .data
+    static var readableContentTypes: [UTType] { [tipo] }
+
+    let datos: Data
+
+    init(datos: Data) {
+        self.datos = datos
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        datos = configuration.file.regularFileContents ?? Data()
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: datos)
     }
 }

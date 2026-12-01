@@ -143,8 +143,7 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 - **Hecho cuando:** se guarda la sesión con todo y aparece en Historial (lista simple). 🎨
 
 ### F3.9 Exportar `.fit` (`SommetFIT`)
-- Con `garmin/fit-swift-sdk`: mensajes file_id, record por segundo, lap por intervalo, session y activity; deporte ciclismo, subdeporte rodillo virtual/indoor.
-- Comprobar antes que la licencia del SDK es compatible con GPL-3.0 y apuntarlo.
+- Codificador propio (el SDK de Garmin no es compatible con la GPL-3.0: ver `decisiones.md`, 30-nov): mensajes file_id, record por segundo, lap por intervalo, session y activity; deporte ciclismo, subdeporte rodillo virtual/indoor.
 - **Hecho cuando:** el archivo pasa el validador del FIT SDK y se importa sin errores en intervals.icu y Garmin Connect (importación manual). 🧪 🚲
 
 ### F3.10 Conectores de subida (`SommetConnectors`)
@@ -230,6 +229,7 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F3.5 Entrenos | ✅ | Adelantado (ver decisiones 30-nov). Modelo, biblioteca de 23, `.zwo` (leer y escribir), objetivos por segundo, importar en Entrenar. |
 | F3.1 Motor de sesión | ✅ | Adelantado. Motor, grabación incremental y recuperación de sesiones a medias, con trazas sintéticas. |
 | F3.2 Métricas | ✅ | Adelantado. Tests a mano y `make comparar-taylor`: ±0,4 % frente a intervals.icu en las 3 actividades comparables. |
-| F3.3 – F3.4, F3.6 – F3.10 | ☐ | Necesitan el rodillo salvo F3.9 (.fit) y F3.10 (conectores), que se pueden avanzar con tests. |
+| F3.9 Exportar .fit | ⏳ | Codificador propio con tests; `make exportar-fit` deja tus actividades en .fit. Falta importarlos a mano en intervals.icu y Garmin Connect. |
+| F3.3 – F3.4, F3.6 – F3.8, F3.10 | ☐ | |
 | F4.1 – F4.6 | ☐ | |
 | F5.1 – F5.5 | ☐ | |
