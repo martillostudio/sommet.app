@@ -21,6 +21,7 @@ struct PreferenciasTests {
         #expect(p.mapaBotones == .porDefecto)
         #expect(!p.modoDemo)
         #expect(!p.primeraConfiguracionHecha)
+        #expect(p.sonidos)
     }
 
     @Test("Lo que se cambia se guarda y se recupera al volver a abrir")
@@ -31,6 +32,7 @@ struct PreferenciasTests {
         p.estacionFijada = .verano
         p.modoDemo = true
         p.primeraConfiguracionHecha = true
+        p.sonidos = false
         var mapa = MapaBotones.porDefecto
         mapa.asignar(.up, a: .marchaMas)
         p.mapaBotones = mapa
@@ -40,6 +42,7 @@ struct PreferenciasTests {
         #expect(otra.estacionFijada == .verano)
         #expect(otra.modoDemo)
         #expect(otra.primeraConfiguracionHecha)
+        #expect(!otra.sonidos)
         #expect(otra.mapaBotones == mapa)
 
         otra.estacionFijada = nil

@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 
 /// ¿Qué puedo hacer ahora? Biblioteca por tipo, entrenos importados, rodaje libre y tests.
 struct EntrenarView: View {
+    @Environment(Entorno.self) private var entorno
     @Environment(\.abrirRodaje) private var abrirRodaje
     @Environment(\.modelContext) private var context
     @Query(sort: \Entreno.creado, order: .reverse) private var guardados: [Entreno]
@@ -30,7 +31,11 @@ struct EntrenarView: View {
                 EncabezadoSeccion("Rodaje libre")
                 Text("Pendiente a mano o vatios fijos, sin plan.").estilo(.texto).foregroundStyle(
                     Paleta.textoSecundario)
-                Button("Rodar") { abrirRodaje() }.buttonStyle(.secundario)
+                Button("Rodar") {
+                    entorno.prepararRodaje(nil)
+                    abrirRodaje()
+                }
+                .buttonStyle(.secundario)
             }
 
             ForEach(categorias, id: \.self) { categoria in
@@ -58,7 +63,11 @@ struct EntrenarView: View {
             importar($0)
         }
         .sheet(item: $detalle) { w in
-            EntrenoDetalle(workout: w) { detalle = nil }
+            EntrenoDetalle(workout: w, cerrar: { detalle = nil }) {
+                detalle = nil
+                entorno.prepararRodaje(w)
+                abrirRodaje()
+            }
         }
     }
 
@@ -126,6 +135,7 @@ struct TarjetaEntreno: View {
 struct EntrenoDetalle: View {
     let workout: Workout
     let cerrar: () -> Void
+    let empezar: () -> Void
 
     var body: some View {
         ScrollView {
@@ -166,7 +176,7 @@ struct EntrenoDetalle: View {
                     }
                 }
 
-                Button("Empezar · llega en la Fase 3") {}.buttonStyle(.primario).disabled(true)
+                Button("Empezar", action: empezar).buttonStyle(.primario)
             }
             .padding(Espacio.e8)
         }

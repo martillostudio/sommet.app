@@ -59,6 +59,10 @@ public final class DeviceHub {
     @ObservationIgnored public var onTrainerAvailabilityChanged: (@MainActor (Bool) -> Void)?
     /// Una pulsación nueva (ya sin ecos del otro mando).
     @ObservationIgnored public var onButtonPress: (@MainActor (ZwiftButton) -> Void)?
+    /// Cada mensaje del rodillo (para la sesión en curso).
+    @ObservationIgnored public var onDatosRodillo: (@MainActor (IndoorBikeData) -> Void)?
+    /// Cada lectura de pulso (de la banda o, si no hay banda, del rodillo); `nil` = sin lectura.
+    @ObservationIgnored public var onPulso: (@MainActor (Int?) -> Void)?
 
     public var trainerAvailable: Bool {
         devices.contains { $0.kind == .trainer && $0.status == .connected }
@@ -269,8 +273,10 @@ public final class DeviceHub {
 
         case .trainerData(let data):
             bikeData = data
+            onDatosRodillo?(data)
             if !hasConnectedHeartRateStrap, let bpm = data.heartRateBpm, bpm > 0 {
                 heartRateBpm = bpm
+                onPulso?(bpm)
             }
 
         case .control(let notice):
@@ -278,6 +284,7 @@ public final class DeviceHub {
 
         case .heartRate(let measurement):
             heartRateBpm = measurement.reading
+            onPulso?(measurement.reading)
 
         case .buttons(let pressed):
             vigilante.actividad(id, en: clock.now)

@@ -32,6 +32,8 @@ public final class Preferencias {
     public var primeraConfiguracionHecha: Bool {
         didSet { defaults.set(primeraConfiguracionHecha, forKey: Clave.primera) }
     }
+    /// Cuenta atrás y avisos sonoros durante el rodaje.
+    public var sonidos: Bool { didSet { defaults.set(sonidos, forKey: Clave.sonidos) } }
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -41,6 +43,7 @@ public final class Preferencias {
         static let mapa = "mapaBotones"
         static let demo = "modoDemo"
         static let primera = "primeraConfiguracionHecha"
+        static let sonidos = "sonidos"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -52,5 +55,6 @@ public final class Preferencias {
             ?? .porDefecto
         modoDemo = defaults.bool(forKey: Clave.demo)
         primeraConfiguracionHecha = defaults.bool(forKey: Clave.primera)
+        sonidos = defaults.object(forKey: Clave.sonidos) as? Bool ?? true
     }
 }

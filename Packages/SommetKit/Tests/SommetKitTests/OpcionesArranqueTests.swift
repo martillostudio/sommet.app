@@ -73,3 +73,12 @@ struct OpcionesImportarTaylorTests {
         #expect(OpcionesArranque(argumentos: ["Sommet"]).carpetaImportarTaylor == nil)
     }
 }
+
+@Suite("Opciones de arranque: entreno de prueba")
+struct OpcionesEntrenarDemoTests {
+    @Test("-entrenarDemo <segundos>")
+    func segundos() {
+        #expect(OpcionesArranque(argumentos: ["Sommet", "-demo", "-entrenarDemo", "40"]).segundosEntrenarDemo == 40)
+        #expect(OpcionesArranque(argumentos: ["Sommet"]).segundosEntrenarDemo == nil)
+    }
+}

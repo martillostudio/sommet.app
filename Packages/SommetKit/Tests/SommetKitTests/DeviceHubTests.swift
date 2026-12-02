@@ -318,6 +318,33 @@ struct DeviceHubTests {
         #expect(hub.bikeData == IndoorBikeData())
     }
 
+    @Test("Avisa de cada dato del rodillo y de cada pulso (para la sesión en curso)")
+    func avisosDeDatos() throws {
+        let t = UUID()
+        let h = UUID()
+        memory.save([
+            RememberedDevice(id: t, name: "KICKR", kind: .trainer),
+            RememberedDevice(id: h, name: "HRM", kind: .heartRate),
+        ])
+        let hub = makeHub()
+        var datos: [Int?] = []
+        var pulsos: [Int?] = []
+        hub.onDatosRodillo = { datos.append($0.powerWatts) }
+        hub.onPulso = { pulsos.append($0) }
+        hub.start()
+        let trainer = try #require(provider.made[t])
+        let strap = try #require(provider.made[h])
+        trainer.comeUp()
+        strap.comeUp()
+        var d = IndoorBikeData()
+        d.powerWatts = 180
+        trainer.send(.trainerData(d))
+        strap.send(.heartRate(HeartRateMeasurement(bpm: 140, skinContact: true)))
+        strap.send(.heartRate(HeartRateMeasurement(bpm: 0, skinContact: false)))
+        #expect(datos == [180])
+        #expect(pulsos == [140, nil])
+    }
+
     @Test("Batería por dispositivo")
     func bateria() throws {
         let id = UUID()
