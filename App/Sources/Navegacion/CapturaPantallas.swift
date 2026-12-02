@@ -20,6 +20,18 @@ enum CapturaPantallas {
             : FileManager.default.temporaryDirectory.appendingPathComponent(carpeta, isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         // Deja que los simulados se conecten para que salgan en el indicador.
+        // Una subida de ejemplo (4 km con rampas del 4 al 9 %) para que Entrenar enseñe una ruta.
+        var gpx = "<gpx><trk><name>Subida de ejemplo</name><trkseg>"
+        var altitud = 600.0
+        for i in 0...160 {
+            let pendiente = 4 + 5 * abs(sin(Double(i) / 18))
+            gpx += "<trkpt lat=\"\(42.8 + Double(i) * 0.000225)\" lon=\"-1.7\"><ele>\(altitud)</ele></trkpt>"
+            altitud += 25 * pendiente / 100
+        }
+        gpx += "</trkseg></trk></gpx>"
+        if entorno.rutas.todas().isEmpty {
+            _ = try? entorno.rutas.importar(Data(gpx.utf8), nombreArchivo: "ejemplo.gpx")
+        }
         Task { @MainActor in
             entorno.entrenoDeEjemplo.empezar()
             try? await Task.sleep(for: .seconds(3))
