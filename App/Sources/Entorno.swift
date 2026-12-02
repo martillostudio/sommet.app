@@ -118,18 +118,13 @@ final class Entorno {
     }
 
     /// Guarda la sesión terminada en Historial y la pone en cola para intervals.icu.
-    func guardarRodaje(sensaciones: Sensacion? = nil, esfuerzo: Int? = nil, notas: String = "") {
+    func guardarRodaje(esfuerzo: Int? = nil, notas: String = "") {
         guard let rodaje, case .terminada(let resumen) = rodaje.fase else { return }
         do {
             let archivo = try rodaje.cerrarArchivo()
-            let sesion = Sesion(fecha: rodaje.inicio ?? .now)
-            sesion.nombre = rodaje.nombre
-            sesion.aplicar(resumen, ftp: rodaje.ftp)
-            sesion.archivoMuestras = archivo.lastPathComponent
-            sesion.sensaciones = sensaciones
-            sesion.esfuerzo = esfuerzo
-            sesion.notas = notas
-            try RepositorioSesiones(context: contenedor.mainContext).guardar(sesion: sesion)
+            let sesion = try RepositorioSesiones(context: contenedor.mainContext).guardarTerminada(
+                nombre: rodaje.nombre, inicio: rodaje.inicio ?? .now, resumen: resumen, ftp: rodaje.ftp,
+                archivo: archivo.lastPathComponent, comoVenias: rodaje.comoVienes, esfuerzo: esfuerzo, notas: notas)
             log.notice("Sesión guardada: «\(rodaje.nombre, privacy: .public)»")
             if !esTemporal { subir(sesion) }
         } catch {
@@ -146,7 +141,7 @@ final class Entorno {
         reloj.schedule(after: 2) { [weak self] in
             guard let self else { return }
             self.prepararRodaje(prueba)
-            self.rodaje?.empezar()
+            self.rodaje?.empezar(comoVienes: .bien)
             self.reloj.schedule(after: segundos) { [weak self] in
                 guard let self, let rodaje = self.rodaje else { return }
                 rodaje.terminar()
@@ -155,7 +150,7 @@ final class Entorno {
                         "Entreno demo terminado: \(r.segundos) s, media \(r.potenciaMedia ?? 0) W, TSS \(Formato.decimal(r.tss ?? 0, cifras: 1), privacy: .public)"
                     )
                 }
-                self.guardarRodaje(sensaciones: .bien, esfuerzo: 6, notas: "Prueba automática.")
+                self.guardarRodaje(esfuerzo: 6, notas: "Prueba automática.")
                 let n = (try? RepositorioSesiones(context: self.contenedor.mainContext).ultimas(5).count) ?? 0
                 self.log.notice("Sesiones en Historial: \(n)")
             }

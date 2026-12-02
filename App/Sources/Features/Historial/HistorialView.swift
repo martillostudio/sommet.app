@@ -176,6 +176,15 @@ struct SesionDetalle: View {
                 Aviso("No se encuentra el archivo con las muestras de esta sesión.")
             }
 
+            if ComoVienes(sesion.sensaciones) != nil || sesion.esfuerzo != nil {
+                HStack(spacing: Espacio.e8) {
+                    if let c = ComoVienes(sesion.sensaciones) {
+                        DatoMono("Venías", Medida(valor: c.nombre, unidad: ""))
+                    }
+                    if let e = sesion.esfuerzo { DatoMono("Esfuerzo", Medida(valor: "\(e)", unidad: "/ 10")) }
+                }
+            }
+
             EstadoSubidaView(sesion: sesion)
             if !sesion.notas.isEmpty {
                 Text(sesion.notas).estilo(.texto).foregroundStyle(Paleta.textoSecundario)

@@ -63,7 +63,19 @@ Lo que falta probar a mano para cerrar la **Fase 2** (y lo adelantado de la Fase
 
 ---
 
-## Con el rodillo (cierra la Fase 2)
+## Con el rodillo
+
+### Tu primer entreno con SOMMET · F3.4, F3.6, F3.8
+Recomendado: empieza por **Recuperación activa 30'** (suave) y, si va bien, un entreno de series.
+- [ ] Empareja el Kickr, los Click y la banda (Ajustes → Dispositivos) y cierra Zwift y MyWhoosh.
+- [ ] Entrenar → abre el entreno → **Empezar** → «¿Cómo vienes?» → pedalea.
+- [ ] El rodillo sigue los vatios del entreno; en los cambios de bloque, sube o baja en unos 3 s **sin tirón**. Oyes 3-2-1 antes de cada cambio.
+- [ ] Con los mandos: **A** pausa y sigue; **B** salta al siguiente intervalo; **+/−** cambian la intensidad (se ve «105 %»).
+- [ ] Deja de pedalear 5 s: «En pausa · pedalea para seguir»; vuelve a pedalear y sigue solo.
+- [ ] Al acabar, **Terminar** → resumen → esfuerzo → **Guardar**. Aparece en Historial y, con la clave de intervals.icu puesta, se sube sola.
+- Pásame: si hubo tirones, si algo no respondió y el log (`make logs`) si falló algo.
+
+## Con el rodillo · cierra la Fase 2
 
 Se puede hacer todo en una tarde: primero la captura (5 min), luego el rodaje de prueba con el Kickr y por último los 30 min de los Click.
 

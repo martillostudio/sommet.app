@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SommetData
 import SommetKit
 import os
 
@@ -24,6 +25,8 @@ final class RodajeEnCurso {
     private(set) var sesion: SesionEntreno
     private(set) var fase: Fase = .preparada
     private(set) var inicio: Date?
+    /// «¿Cómo vienes?», si se contestó antes de empezar.
+    private(set) var comoVienes: ComoVienes?
     /// Muestras grabadas (para el resumen y el perfil de lo hecho).
     private(set) var muestras: [Muestra] = []
 
@@ -61,8 +64,9 @@ final class RodajeEnCurso {
 
     // MARK: Ciclo
 
-    func empezar() {
+    func empezar(comoVienes: ComoVienes? = nil) {
         guard fase == .preparada else { return }
+        self.comoVienes = comoVienes
         inicio = reloj.date
         do {
             grabador = try GrabadorSesion(carpeta: carpeta, cabecera: cabecera)

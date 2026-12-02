@@ -89,6 +89,23 @@ public struct RepositorioSesiones {
         try context.save()
     }
 
+    /// Guarda una sesión recién terminada con todo: métricas, cómo venías, esfuerzo, notas y archivo.
+    @discardableResult
+    public func guardarTerminada(
+        nombre: String, inicio: Date, resumen: ResumenSesion, ftp: Int, archivo: String, comoVenias: ComoVienes?,
+        esfuerzo: Int?, notas: String
+    ) throws -> Sesion {
+        let sesion = Sesion(fecha: inicio)
+        sesion.nombre = nombre
+        sesion.aplicar(resumen, ftp: ftp)
+        sesion.archivoMuestras = archivo
+        sesion.sensaciones = comoVenias?.sensacion
+        sesion.esfuerzo = esfuerzo
+        sesion.notas = notas.trimmingCharacters(in: .whitespacesAndNewlines)
+        try guardar(sesion: sesion)
+        return sesion
+    }
+
     /// Las `n` más recientes, de la más nueva a la más antigua.
     public func ultimas(_ n: Int) throws -> [Sesion] {
         var descriptor = FetchDescriptor<Sesion>(sortBy: [SortDescriptor(\.fecha, order: .reverse)])

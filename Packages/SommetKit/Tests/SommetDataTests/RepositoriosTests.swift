@@ -239,3 +239,37 @@ struct RepositorioBicisCambiosTests {
         #expect(try context.fetchCount(FetchDescriptor<Desarrollo>()) == 1)
     }
 }
+
+@MainActor
+@Suite("Guardar una sesión terminada (F3.8)")
+struct GuardarSesionTests {
+    @Test("Se guarda con métricas, cómo venías, esfuerzo, notas y archivo; aparece la primera en Historial")
+    func guardar() throws {
+        let container = try Almacen.contenedor(enMemoria: true)
+        let context = container.mainContext
+        let muestras = (0..<600).map {
+            Muestra(segundo: $0, reloj: Double($0), potencia: 150, cadencia: 88, distancia: Double($0) * 8, pulso: 130)
+        }
+        let resumen = ResumenSesion(
+            muestras: muestras, ftp: 185, fcMax: 185, limitesZonasPotencia: [0.55, 0.75, 0.90, 1.05, 1.20, 1.50],
+            limitesZonasPulso: [0.6, 0.7, 0.8, 0.9])
+        let repo = RepositorioSesiones(context: context)
+        let s = try repo.guardarTerminada(
+            nombre: "Sweet spot 2×20", inicio: .now, resumen: resumen, ftp: 185, archivo: "abc.sesion",
+            comoVenias: .cansado, esfuerzo: 7, notas: "Piernas pesadas.")
+        #expect(s.sensaciones == .mal)
+        #expect(s.esfuerzo == 7)
+        #expect(s.notas == "Piernas pesadas.")
+        #expect(s.archivoMuestras == "abc.sesion")
+        #expect(s.potenciaMedia == 150)
+        #expect(s.duracionSegundos == 600)
+        #expect(try repo.ultimas(1).first?.nombre == "Sweet spot 2×20")
+    }
+
+    @Test("«¿Cómo vienes?»: bien, normal o cansado")
+    func comoVienes() {
+        #expect(ComoVienes.allCases.map(\.nombre) == ["Bien", "Normal", "Cansado"])
+        #expect(ComoVienes.bien.sensacion == .bien)
+        #expect(ComoVienes.cansado.sensacion == .mal)
+    }
+}
