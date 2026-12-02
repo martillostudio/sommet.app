@@ -27,6 +27,10 @@ struct AjustesView: View {
                 }
             }
 
+            if let p = perfiles.first {
+                seccion("Zonas") { ZonasAjustes(perfil: p) }
+            }
+
             seccion("Bici") { BiciAjustes() }
 
             seccion("Subir sesiones") { ConexionesView() }
@@ -88,6 +92,49 @@ struct AjustesView: View {
         VStack(alignment: .leading, spacing: Espacio.e4) {
             EncabezadoSeccion(titulo)
             contenido()
+        }
+    }
+}
+
+/// Zonas de potencia y de pulso calculadas desde el perfil guardado.
+struct ZonasAjustes: View {
+    let perfil: Perfil
+
+    var body: some View {
+        let potencia = TablaZonas.potencia(ftp: perfil.ftp, limites: perfil.limitesZonasPotencia)
+        let pulso = TablaZonas.pulso(fcMax: perfil.fcMax, limites: perfil.limitesZonasPulso)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: Espacio.e12) {
+                tabla("Potencia · FTP \(perfil.ftp) W", potencia)
+                tablaPulso(pulso)
+            }
+            VStack(alignment: .leading, spacing: Espacio.e6) {
+                tabla("Potencia · FTP \(perfil.ftp) W", potencia)
+                tablaPulso(pulso)
+            }
+        }
+    }
+
+    @ViewBuilder private func tablaPulso(_ zonas: [ZonaPerfil]) -> some View {
+        if zonas.isEmpty {
+            Text("Pon tu pulso máximo en el perfil para ver las zonas de pulso.").estilo(.texto)
+                .foregroundStyle(Paleta.textoSecundario)
+        } else {
+            tabla("Pulso · máximo \(perfil.fcMax ?? 0) ppm", zonas)
+        }
+    }
+
+    private func tabla(_ titulo: String, _ zonas: [ZonaPerfil]) -> some View {
+        VStack(alignment: .leading, spacing: Espacio.e2) {
+            Text(titulo).estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
+            ForEach(zonas, id: \.etiqueta) { z in
+                HStack(spacing: Espacio.e3) {
+                    Text(z.etiqueta).estilo(.dato).foregroundStyle(Paleta.texto).frame(width: 40, alignment: .leading)
+                    Text(z.nombre).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                        .frame(width: 130, alignment: .leading)
+                    Text(z.rango).estilo(.dato).foregroundStyle(Paleta.texto)
+                }
+            }
         }
     }
 }

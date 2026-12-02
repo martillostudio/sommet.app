@@ -150,6 +150,22 @@ final class Entorno {
         self.rodaje = nil
     }
 
+    /// Cambia el FTP del perfil (tras confirmar el resultado de un test). Las sesiones ya hechas
+    /// conservan el FTP con el que se hicieron.
+    func usarFTP(_ ftp: Int) {
+        do {
+            let repo = RepositorioPerfil(context: contenedor.mainContext)
+            let perfil = try repo.perfil()
+            let antes = perfil.ftp
+            perfil.ftp = ftp
+            perfil.actualizado = reloj.date
+            try repo.guardar()
+            log.notice("FTP: \(antes) → \(ftp) W")
+        } catch {
+            log.error("No se pudo guardar el FTP: \(String(describing: error), privacy: .public)")
+        }
+    }
+
     /// `-entrenarDemo <segundos>`: un entreno corto de punta a punta, solo, en modo demo.
     private func entrenarDemo(_ segundos: Double) {
         let prueba = Workout(
