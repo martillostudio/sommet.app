@@ -38,6 +38,21 @@ struct PreferenciasTests {
         #expect(otra.sesionesMovidas == ["s1-Sáb-z2-90": "Dom"])
     }
 
+    @Test("Avisos: apagados por defecto, a las 8:00; se guardan")
+    func avisos() {
+        let d = defaults()
+        let p = Preferencias(defaults: d)
+        #expect(!p.avisoDiario)
+        #expect(!p.resumenSemanal)
+        #expect(p.minutoAviso == 480)
+        p.avisoDiario = true
+        p.resumenSemanal = true
+        p.minutoAviso = 7 * 60 + 30
+        let otra = Preferencias(defaults: d)
+        #expect(otra.avisoDiario && otra.resumenSemanal)
+        #expect(otra.minutoAviso == 450)
+    }
+
     @Test("Lo que se cambia se guarda y se recupera al volver a abrir")
     func persistencia() {
         let d = defaults()

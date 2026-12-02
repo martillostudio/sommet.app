@@ -36,6 +36,8 @@ final class Entorno {
     @ObservationIgnored private var ticSalidas: (any ScheduledTask)?
     /// Forma de los últimos días (CTL, ATL, TSB) con las sesiones de la app y las salidas de fuera.
     private(set) var forma: [DiaForma] = []
+    /// El sistema no deja avisar (permiso denegado en Ajustes del sistema).
+    private(set) var avisosDenegados = false
     /// Cuándo se trajeron por última vez las salidas de intervals.icu.
     private(set) var salidasSincronizadas: Date?
     /// La sesión de rodaje en marcha (o preparada, o terminada a falta de guardar).
@@ -75,6 +77,7 @@ final class Entorno {
         if let carpeta = opciones.carpetaImportarTaylor { importarTaylorAlAbrir(carpeta) }
         configurarCola(clave: temporal ? nil : Llavero.leer(cuenta: Self.cuentaIntervals))
         actualizarForma()
+        reprogramarAvisos()
 
         if opciones.modoCaptura {
             log.notice("Arranque en modo captura")
@@ -150,6 +153,7 @@ final class Entorno {
                 archivo: archivo.lastPathComponent, comoVenias: rodaje.comoVienes, esfuerzo: esfuerzo, notas: notas)
             log.notice("Sesión guardada: «\(rodaje.nombre, privacy: .public)»")
             actualizarForma()
+            reprogramarAvisos()
             if !esTemporal { subir(sesion) }
         } catch {
             log.error("No se pudo guardar la sesión: \(String(describing: error), privacy: .public)")
@@ -215,6 +219,67 @@ final class Entorno {
         procesarColaYProgramar()
         ticSalidas?.cancel()
         sincronizarSalidasYProgramar(clave: clave)
+    }
+
+    // MARK: Avisos
+
+    /// Activa o desactiva el aviso diario (pide permiso la primera vez).
+    func cambiarAvisoDiario(_ activo: Bool) {
+        Task {
+            if activo, !(await Notificaciones.pedirPermiso()) {
+                avisosDenegados = true
+                return
+            }
+            avisosDenegados = false
+            preferencias.avisoDiario = activo
+            reprogramarAvisos()
+        }
+    }
+
+    func cambiarResumenSemanal(_ activo: Bool) {
+        Task {
+            if activo, !(await Notificaciones.pedirPermiso()) {
+                avisosDenegados = true
+                return
+            }
+            avisosDenegados = false
+            preferencias.resumenSemanal = activo
+            reprogramarAvisos()
+        }
+    }
+
+    func cambiarHoraAviso(minutos: Int) {
+        preferencias.minutoAviso = (minutos + 24 * 60) % (24 * 60)
+        reprogramarAvisos()
+    }
+
+    /// Vuelve a programar los avisos (próximos 7 días y el resumen del domingo) con lo que hay ahora.
+    func reprogramarAvisos() {
+        guard !esTemporal else { return }
+        let ahora = reloj.date
+        var avisos: [AvisoProgramado] = []
+        let ftp = (try? RepositorioPerfil(context: contenedor.mainContext).perfil().ftp) ?? 185
+        if preferencias.avisoDiario, let inicio = preferencias.inicioPlan {
+            avisos += AvisosPlan.diarios(
+                plan: .winter, inicio: inicio, movidas: preferencias.sesionesMovidas, desde: ahora,
+                hora: preferencias.minutoAviso / 60, minuto: preferencias.minutoAviso % 60, ftp: ftp)
+        }
+        if preferencias.resumenSemanal {
+            let lunes = TrainingPlan.monday(onOrBefore: ahora)
+            let hechas = (try? RepositorioSesiones(context: contenedor.mainContext).entre(lunes, y: ahora)) ?? []
+            let semana = planDeHoy?.week
+            let siguiente = semana.flatMap {
+                TrainingPlan.winter.week($0.number + 1, moved: preferencias.sesionesMovidas)
+            }
+            if let resumen = AvisosPlan.resumenSemanal(
+                ahora: ahora, hechas: hechas.count, previstas: semana?.sessions.filter { $0.workout != nil }.count ?? 0,
+                tss: hechas.compactMap(\.tss).reduce(0, +), forma: forma.last?.forma,
+                siguiente: siguiente.map { "Semana \($0.number) · \($0.block) · \($0.focus)" })
+            {
+                avisos.append(resumen)
+            }
+        }
+        Task { await Notificaciones.programar(avisos) }
     }
 
     // MARK: Carga y forma
