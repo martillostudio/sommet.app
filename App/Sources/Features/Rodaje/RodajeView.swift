@@ -309,6 +309,40 @@ private struct PanelPrincipal: View {
     }
 }
 
+/// Tras un test de FTP: la estimación y «Usar» o «Mantener». Nada cambia sin confirmar.
+private struct PropuestaFTP: View {
+    @Environment(Entorno.self) private var entorno
+    let resultado: ResultadoTestFTP
+    @State private var decidido: String?
+
+    var body: some View {
+        Tarjeta {
+            VStack(alignment: .leading, spacing: Espacio.e3) {
+                Text("Test de FTP").estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
+                Text(resultado.texto).estilo(.texto).foregroundStyle(Paleta.texto)
+                if let aviso = resultado.aviso {
+                    Text(aviso).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                }
+                if let decidido {
+                    Text(decidido).estilo(.etiqueta).foregroundStyle(Paleta.textoSecundario)
+                } else if resultado.proponeCambio, let nuevo = resultado.estimado {
+                    HStack(spacing: Espacio.e3) {
+                        Button("Usar \(nuevo) W") {
+                            entorno.usarFTP(nuevo)
+                            decidido = "FTP cambiado a \(nuevo) W"
+                        }
+                        .buttonStyle(.primario)
+                        Button("Mantener \(resultado.ftpActual) W") {
+                            decidido = "Mantienes \(resultado.ftpActual) W"
+                        }
+                        .buttonStyle(.secundario)
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Terminada: resumen, perfil hecho, esfuerzo, notas y guardar o descartar.
 private struct Terminada: View {
     @Environment(Entorno.self) private var entorno
@@ -331,6 +365,11 @@ private struct Terminada: View {
                 DatoMono("NP", Formato.potencia(resumen.potenciaNormalizada.map { Int($0.rounded()) }))
                 DatoMono("Trabajo", Formato.energia(resumen.kilojulios))
                 DatoMono("Pulso", Formato.pulso(resumen.pulsoMedio))
+            }
+            if let test = rodaje.workout?.ftpTest {
+                PropuestaFTP(
+                    resultado: ResultadoTestFTP(
+                        test: test, potencias: rodaje.muestras.map(\.potencia), ftpActual: rodaje.ftp))
             }
             let fuera = rodaje.sesion.avisos.fueraDeZona.filas
             if rodaje.workout != nil {

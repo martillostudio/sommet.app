@@ -88,6 +88,44 @@ public struct ConectorIntervals: ConectorSubida {
         return (json?["name"] as? String) ?? (json?["firstname"] as? String) ?? "tu cuenta"
     }
 
+    /// Actividades de `desde` a `hasta` (días del calendario, ambos incluidos), para la carga y la forma.
+    public func actividades(
+        desde: Date, hasta: Date, calendario: Calendar = .current
+    ) async throws -> [ActividadExterna] {
+        guard disponibilidad == .listo else { throw ErrorSubida.noConectado }
+        let dia = Date.ISO8601FormatStyle(dateSeparator: .dash, timeZone: calendario.timeZone).year().month().day()
+        var componentes = URLComponents()
+        componentes.scheme = "https"
+        componentes.host = "intervals.icu"
+        componentes.path = "/api/v1/athlete/\(atleta)/activities"
+        componentes.queryItems = [
+            URLQueryItem(name: "oldest", value: desde.formatted(dia)),
+            URLQueryItem(name: "newest", value: hasta.formatted(dia)),
+        ]
+        var p = URLRequest(url: componentes.url ?? URL(fileURLWithPath: "/"))
+        p.setValue(autorizacion, forHTTPHeaderField: "Authorization")
+        return Self.leerActividades(try await enviar(p), zona: calendario.timeZone)
+    }
+
+    /// Lee la lista de actividades. `start_date_local` es la hora local sin zona: se interpreta en `zona`.
+    static func leerActividades(_ datos: Data, zona: TimeZone) -> [ActividadExterna] {
+        let lista = (try? JSONSerialization.jsonObject(with: datos)) as? [[String: Any]] ?? []
+        let formato = DateFormatter()
+        formato.locale = Locale(identifier: "en_US_POSIX")
+        formato.timeZone = zona
+        formato.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        return lista.compactMap { o in
+            func numero(_ clave: String) -> Double? { (o[clave] as? NSNumber)?.doubleValue }
+            guard let idValor = o["id"], let texto = o["start_date_local"] as? String,
+                let inicio = formato.date(from: String(texto.prefix(19)))
+            else { return nil }
+            return ActividadExterna(
+                id: "\(idValor)", inicio: inicio, nombre: o["name"] as? String ?? "Actividad",
+                tipo: o["type"] as? String ?? "", segundos: numero("moving_time") ?? numero("elapsed_time") ?? 0,
+                carga: numero("icu_training_load"), idExterno: o["external_id"] as? String)
+        }
+    }
+
     private var autorizacion: String {
         "Basic " + Data("API_KEY:\(clave ?? "")".utf8).base64EncodedString()
     }

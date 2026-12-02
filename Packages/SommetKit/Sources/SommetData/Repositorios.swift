@@ -244,3 +244,55 @@ public final class SwiftDataDeviceMemory: DeviceMemory {
         }
     }
 }
+
+/// Salidas de fuera de la app (traídas de intervals.icu) y la carga de todo junto, para la forma.
+@MainActor
+public struct RepositorioSalidas {
+    let context: ModelContext
+
+    public init(context: ModelContext) {
+        self.context = context
+    }
+
+    /// De la más antigua a la más nueva.
+    public func todas() throws -> [SalidaExterior] {
+        try context.fetch(FetchDescriptor<SalidaExterior>(sortBy: [SortDescriptor(\.fecha)]))
+    }
+
+    /// Deja en la app las salidas de fuera de `desde`–`hasta` tal como están en intervals.icu: añade las
+    /// nuevas, actualiza las que cambian y quita las que ya no están. Fuera quedan las subidas por SOMMET
+    /// y las que coinciden con una sesión de la app (`ActividadExterna.exteriores`).
+    public func sincronizar(_ actividades: [ActividadExterna], desde: Date, hasta: Date) throws {
+        let margen = ActividadExterna.margenMismaSesion
+        let sesiones = try RepositorioSesiones(context: context)
+            .entre(desde.addingTimeInterval(-margen), y: hasta.addingTimeInterval(margen)).map(\.fecha)
+        let exteriores = ActividadExterna.exteriores(actividades, iniciosSesiones: sesiones)
+        let existentes = try context.fetch(
+            FetchDescriptor<SalidaExterior>(predicate: #Predicate { $0.fecha >= desde && $0.fecha <= hasta }))
+        var porId: [String: SalidaExterior] = [:]
+        for s in existentes {
+            if let id = s.idRemoto, porId[id] == nil { porId[id] = s } else { context.delete(s) }
+        }
+        for a in exteriores {
+            let salida = porId.removeValue(forKey: a.id) ?? SalidaExterior(fecha: a.inicio)
+            if salida.modelContext == nil { context.insert(salida) }
+            salida.idRemoto = a.id
+            salida.fecha = a.inicio
+            salida.nombre = a.nombre
+            salida.duracionSegundos = a.segundos
+            salida.tss = a.carga
+        }
+        for sobra in porId.values { context.delete(sobra) }
+        try context.save()
+    }
+
+    /// Carga de las sesiones de la app y de las salidas de fuera desde `desde`, en orden.
+    public func cargas(desde: Date) throws -> [Carga] {
+        let sesiones = try context.fetch(FetchDescriptor<Sesion>(predicate: #Predicate { $0.fecha >= desde }))
+        let salidas = try context.fetch(FetchDescriptor<SalidaExterior>(predicate: #Predicate { $0.fecha >= desde }))
+        let todas =
+            sesiones.compactMap { s in s.tss.map { Carga(fecha: s.fecha, tss: $0) } }
+            + salidas.compactMap { s in s.tss.map { Carga(fecha: s.fecha, tss: $0) } }
+        return todas.sorted { $0.fecha < $1.fecha }
+    }
+}
