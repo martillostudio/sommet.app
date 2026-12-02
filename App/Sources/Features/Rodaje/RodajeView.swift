@@ -166,26 +166,9 @@ private struct Rodando: View {
                 Aviso(aviso.nivel == .alerta ? "Alerta · \(aviso.texto)" : aviso.texto)
             }
 
-            HStack(alignment: .lastTextBaseline, spacing: Espacio.e8) {
-                CifraProtagonista(Formato.potencia(datos.powerWatts), tamano: 160)
-                if case .vatios(let w) = sesion.objetivoActual {
-                    DatoMono("Objetivo", Formato.potencia(w))
-                }
-            }
+            PanelPrincipal(rodaje: rodaje)
 
-            HStack(alignment: .top, spacing: Espacio.e12) {
-                VStack(alignment: .leading, spacing: Espacio.e1) {
-                    DatoMono("Cadencia", Formato.cadencia(datos.cadenceRpm))
-                    if let guia = sesion.guia {
-                        Text(guia.textoCadencia).estilo(.etiqueta).foregroundStyle(Paleta.textoSecundario)
-                    }
-                }
-                VStack(alignment: .leading, spacing: Espacio.e1) {
-                    DatoMono("Pulso", Formato.pulso(entorno.hub.heartRateBpm))
-                    if let pulso = sesion.guia?.textoPulso {
-                        Text(pulso).estilo(.etiqueta).foregroundStyle(Paleta.textoSecundario)
-                    }
-                }
+            HStack(alignment: .top, spacing: Espacio.e8) {
                 DatoMono("Velocidad", Formato.velocidad(datos.speedKmh))
                 DatoMono("Tiempo", Medida(valor: Formato.duracion(sesion.motor.tiempoActivo), unidad: ""))
                 DatoMono("Distancia", Formato.distancia(sesion.motor.distancia))
@@ -193,19 +176,36 @@ private struct Rodando: View {
 
             if let w = rodaje.workout {
                 if let p = sesion.progreso {
-                    HStack(spacing: Espacio.e6) {
-                        DatoMono("Ahora", Medida(valor: p.segment.summary, unidad: ""))
-                        DatoMono("Queda", Medida(valor: Formato.duracion(p.secondsLeftInSegment), unidad: ""))
-                        if let siguiente = p.next {
-                            let g = sesion.guia(siguiente)
-                            DatoMono(
-                                "Siguiente",
-                                Medida(
-                                    valor: ([siguiente.summary, g.textoVatios, CadenceGuide.text(g.rangoCadencia)]
-                                        + [g.zonaPulso].compactMap { $0 }).joined(separator: " · "),
-                                    unidad: ""))
+                    let ahora = DatoMono("Ahora", Medida(valor: p.segment.summary, unidad: ""))
+                    let queda = DatoMono("Queda", Medida(valor: Formato.duracion(p.secondsLeftInSegment), unidad: ""))
+                    let entreno = DatoMono(
+                        "Entreno", Medida(valor: Formato.duracion(p.secondsLeftInWorkout), unidad: ""))
+                    let siguiente = p.next.map { s in
+                        let g = sesion.guia(s)
+                        return DatoMono(
+                            "Siguiente",
+                            Medida(
+                                valor: ([s.summary, g.textoVatios, CadenceGuide.text(g.rangoCadencia)]
+                                    + [g.zonaPulso].compactMap { $0 }).joined(separator: " · "),
+                                unidad: ""))
+                    }
+                    // En estrecho: lo del tramo en una fila y «Siguiente» debajo, entero.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: Espacio.e6) {
+                            ahora
+                            queda
+                            siguiente
+                            entreno
                         }
-                        DatoMono("Entreno", Medida(valor: Formato.duracion(p.secondsLeftInWorkout), unidad: ""))
+                        .fixedSize()
+                        VStack(alignment: .leading, spacing: Espacio.e4) {
+                            HStack(spacing: Espacio.e6) {
+                                ahora
+                                queda
+                                entreno
+                            }
+                            siguiente
+                        }
                     }
                 }
                 PerfilEtapa(
@@ -216,22 +216,51 @@ private struct Rodando: View {
                 .frame(height: 110)
             }
 
-            HStack(spacing: Espacio.e3) {
-                Button(sesion.motor.estado == .rodando ? "Pausa (A)" : "Seguir (A)") { rodaje.accion(.pausa) }
-                    .buttonStyle(.secundario)
-                if rodaje.workout != nil {
-                    Button("Saltar (B)") { rodaje.accion(.saltarIntervalo) }.buttonStyle(.secundario)
-                    Button("−5 %") { rodaje.accion(.intensidadMenos) }.buttonStyle(.secundario)
-                    Button("+5 %") { rodaje.accion(.intensidadMas) }.buttonStyle(.secundario)
-                    Button(rodaje.silencioRestante == nil ? "Silenciar avisos" : "Quitar silencio") {
-                        rodaje.accion(.silenciarAvisos)
-                    }
-                    .buttonStyle(.secundario)
+            // En estrecho, los mandos en dos filas para que no se aplasten.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Espacio.e3) {
+                    mandos(sesion)
+                    Spacer()
+                    Button("Terminar") { rodaje.terminar() }.buttonStyle(.primario)
                 }
-                Spacer()
-                Button("Terminar") { rodaje.terminar() }.buttonStyle(.primario)
+                VStack(alignment: .leading, spacing: Espacio.e3) {
+                    HStack(spacing: Espacio.e3) {
+                        botonPausa(sesion)
+                        if rodaje.workout != nil {
+                            Button("Saltar (B)") { rodaje.accion(.saltarIntervalo) }.buttonStyle(.secundario)
+                            botonSilencio
+                        }
+                    }
+                    HStack(spacing: Espacio.e3) {
+                        if rodaje.workout != nil {
+                            Button("−5 %") { rodaje.accion(.intensidadMenos) }.buttonStyle(.secundario)
+                            Button("+5 %") { rodaje.accion(.intensidadMas) }.buttonStyle(.secundario)
+                        }
+                        Button("Terminar") { rodaje.terminar() }.buttonStyle(.primario)
+                    }
+                }
             }
         }
+    }
+
+    @ViewBuilder private func mandos(_ sesion: SesionEntreno) -> some View {
+        botonPausa(sesion)
+        if rodaje.workout != nil {
+            Button("Saltar (B)") { rodaje.accion(.saltarIntervalo) }.buttonStyle(.secundario)
+            Button("−5 %") { rodaje.accion(.intensidadMenos) }.buttonStyle(.secundario)
+            Button("+5 %") { rodaje.accion(.intensidadMas) }.buttonStyle(.secundario)
+            botonSilencio
+        }
+    }
+
+    private func botonPausa(_ sesion: SesionEntreno) -> some View {
+        Button(sesion.motor.estado == .rodando ? "Pausa (A)" : "Seguir (A)") { rodaje.accion(.pausa) }
+            .buttonStyle(.secundario)
+    }
+
+    private var botonSilencio: some View {
+        Button(rodaje.silencioRestante == nil ? "Silenciar" : "Quitar silencio") { rodaje.accion(.silenciarAvisos) }
+            .buttonStyle(.secundario)
     }
 
     private func textoPausa(_ motivo: MotorSesion.MotivoPausa) -> String {
@@ -239,6 +268,43 @@ private struct Rodando: View {
         case .manual: "En pausa"
         case .automatica: "En pausa · pedalea para seguir"
         case .sinRodillo: "En pausa · sin rodillo"
+        }
+    }
+}
+
+/// Lo que más se mira al rodar, en grande: vatios, pulso y cadencia, cada uno con su ideal.
+/// En ancho, tres columnas; en estrecho (iPhone en vertical), una debajo de otra.
+private struct PanelPrincipal: View {
+    @Environment(Entorno.self) private var entorno
+    let rodaje: RodajeEnCurso
+
+    var body: some View {
+        let sesion = rodaje.sesion
+        let datos = entorno.hub.bikeData
+        let guia = sesion.guia
+        var objetivo: Int? = nil
+        if case .vatios(let w) = sesion.objetivoActual { objetivo = w }
+        let potencia = PanelRodaje.potencia(datos.powerWatts, objetivo: objetivo)
+        let pulso = PanelRodaje.pulso(
+            entorno.hub.heartRateBpm, fcMax: rodaje.fcMax, limites: rodaje.limitesPulso, guia: guia)
+        let cadencia = PanelRodaje.cadencia(datos.cadenceRpm, guia: guia)
+        return ViewThatFits(in: .horizontal) {
+            // En columnas, la fila del valor tiene el mismo alto en las tres para alinear «Ideal».
+            HStack(alignment: .top, spacing: Espacio.e6) {
+                DatoRodaje("Vatios", potencia, protagonista: true, tamano: 140, alto: 150).frame(minWidth: 300)
+                Filete(vertical: true)
+                DatoRodaje("Pulso", pulso, alto: 150).frame(minWidth: 260)
+                Filete(vertical: true)
+                DatoRodaje("Cadencia", cadencia, alto: 150).frame(minWidth: 260)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: Espacio.e4) {
+                DatoRodaje("Vatios", potencia, protagonista: true, tamano: 120)
+                Filete()
+                DatoRodaje("Pulso", pulso, tamano: 64)
+                Filete()
+                DatoRodaje("Cadencia", cadencia, tamano: 64)
+            }
         }
     }
 }

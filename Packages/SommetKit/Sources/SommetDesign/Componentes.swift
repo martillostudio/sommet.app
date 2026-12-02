@@ -59,6 +59,65 @@ public struct DatoMono: View {
     }
 }
 
+/// Un dato del rodaje en grande: lo que llevas, lo ideal del tramo y si vas por encima o por debajo.
+/// Con `protagonista`, el valor va en Geist Pixel Square (solo uno por pantalla); si no, en mono grande.
+public struct DatoRodaje: View {
+    let etiqueta: String
+    let lectura: PanelRodaje.Lectura
+    let protagonista: Bool
+    let tamano: CGFloat
+    let alto: CGFloat?
+
+    /// `alto`: alto fijo de la fila del valor, para que «Ideal» quede a la misma altura en varias columnas.
+    public init(
+        _ etiqueta: String, _ lectura: PanelRodaje.Lectura, protagonista: Bool = false, tamano: CGFloat = 72,
+        alto: CGFloat? = nil
+    ) {
+        self.etiqueta = etiqueta
+        self.lectura = lectura
+        self.protagonista = protagonista
+        self.tamano = protagonista ? max(tamano, CifraProtagonista.tamanoMinimo) : tamano
+        self.alto = alto
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: Espacio.e2) {
+            HStack(spacing: Espacio.e2) {
+                Text(etiqueta).estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
+                Spacer(minLength: Espacio.e2)
+                if let estado = lectura.estado.texto {
+                    Text(estado).estilo(.etiqueta)
+                        .foregroundStyle(lectura.estado == .enZona ? Paleta.textoTerciario : Paleta.texto)
+                }
+            }
+            HStack(alignment: .firstTextBaseline, spacing: Espacio.e2) {
+                Text(lectura.valor)
+                    .font((protagonista ? EstiloTexto.cifraProtagonista : .dato).font(tamano: tamano))
+                    .monospacedDigit()
+                    .foregroundStyle(Paleta.texto)
+                    .lineLimit(1)
+                    .fixedSize()
+                Text(lectura.unidad).estilo(.unidad).foregroundStyle(Paleta.textoSecundario)
+                if let detalle = lectura.detalle {
+                    Text(detalle).font(EstiloTexto.dato.font(tamano: 28)).foregroundStyle(Paleta.texto)
+                }
+            }
+            .frame(height: alto, alignment: .bottomLeading)
+            HStack(alignment: .firstTextBaseline, spacing: Espacio.e2) {
+                Text("Ideal").estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
+                Text(lectura.ideal ?? "—")
+                    .font(EstiloTexto.dato.font(tamano: 28))
+                    .monospacedDigit()
+                    .foregroundStyle(lectura.ideal == nil ? Paleta.textoTerciario : Paleta.textoSecundario)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 // MARK: Señal
 
 /// El píxel cuadrado de la señal: marca «ahora» con el color de la estación.
