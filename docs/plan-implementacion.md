@@ -238,5 +238,6 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F3.3, F3.7 | ☐ | Marchas virtuales y rodaje libre en SIM: necesitan el rodillo. |
 | F4.1 Zonas y test de FTP | ⏳ | Adelantado. Zonas en Ajustes y propuesta de FTP al terminar un test, con tests. Falta un test real hecho en la app. |
 | F4.2 Carga y forma | ⏳ | Adelantado. CTL/ATL/TSB idénticos a intervals.icu con `make comparar-taylor`; salidas exteriores de intervals.icu y forma en Hoy, con tests. Falta abrir la app con tu clave y ver que Hoy da lo mismo que intervals.icu. |
-| F4.3 – F4.6 | ☐ | |
+| F4.3 Motor de plan | ✅ | Adelantado. Generador de semanas por bloques y 6 reglas como datos, con tests en tabla. Sin conectar a Hoy y Plan (F4.4). |
+| F4.4 – F4.6 | ☐ | |
 | F5.1 – F5.5 | ☐ | |
