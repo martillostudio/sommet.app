@@ -232,7 +232,7 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F3.9 Exportar .fit | ⏳ | Codificador propio con tests; `make exportar-fit` deja tus actividades en .fit. Falta importarlos a mano en intervals.icu y Garmin Connect. |
 | F3.10 Conectores | ⏳ | Cola de subidas y conector de intervals.icu con tests contra servidor simulado. Falta que una sesión real aparezca sola en intervals.icu (clave del usuario). |
 | F3.4 Modo ERG | ⏳ | `ControladorERG` con tests. Falta un entreno de series sin tirones con el Kickr. |
-| F3.6 Modo rodaje | ⏳ | Sesión de entreno, pantalla, mandos, sonidos, vistas minimizadas reales y motor de avisos (potencia, cadencia por tramo, pulso). Falta deriva de pulso, sensor perdido, silenciar con Y y rodar con los mandos sin tocar la pantalla. |
+| F3.6 Modo rodaje | ⏳ | Sesión de entreno, pantalla, mandos, sonidos, vistas minimizadas reales y motor de avisos (potencia, cadencia por tramo, pulso). Deriva de pulso, banda sin pulso, silenciar 10 min (acción asignable y botón) y tiempo fuera de zona en el resumen, con tests. Falta «mantener Y» para silenciar y rodar con los mandos sin tocar la pantalla (hardware). |
 | Plan de invierno (adelanto de F4.4) | ⏳ | Plan de 16 semanas de `taylor-zwift` en Hoy y Plan; `make traer-taylor` trae la clave de intervals.icu y la semana. Falta el primer entreno real del plan. |
 | F3.8 Antes y después | ✅ | «¿Cómo vienes?», resumen, perfil hecho, esfuerzo, notas, guardar (con test) y Historial. |
 | F3.3, F3.7 | ☐ | Marchas virtuales y rodaje libre en SIM: necesitan el rodillo. |

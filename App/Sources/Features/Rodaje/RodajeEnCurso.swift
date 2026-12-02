@@ -108,6 +108,9 @@ final class RodajeEnCurso {
             limitesZonasPulso: limitesPulso)
     }
 
+    /// Segundos que quedan de avisos silenciados (`nil` si no lo están).
+    var silencioRestante: Double? { sesion.silencioRestante(en: reloj.now) }
+
     // MARK: Entradas
 
     func datos(_ d: IndoorBikeData) {

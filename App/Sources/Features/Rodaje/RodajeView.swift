@@ -156,6 +156,10 @@ private struct Rodando: View {
                 if sesion.entrenoTerminado {
                     Text("Entreno completado · sigue o termina").estilo(.etiqueta).foregroundStyle(Paleta.texto)
                 }
+                if let queda = rodaje.silencioRestante {
+                    Text("Avisos en silencio · \(Formato.duracion(queda))").estilo(.etiqueta)
+                        .foregroundStyle(Paleta.textoSecundario)
+                }
             }
 
             if let aviso = sesion.avisos.actual {
@@ -219,6 +223,10 @@ private struct Rodando: View {
                     Button("Saltar (B)") { rodaje.accion(.saltarIntervalo) }.buttonStyle(.secundario)
                     Button("−5 %") { rodaje.accion(.intensidadMenos) }.buttonStyle(.secundario)
                     Button("+5 %") { rodaje.accion(.intensidadMas) }.buttonStyle(.secundario)
+                    Button(rodaje.silencioRestante == nil ? "Silenciar avisos" : "Quitar silencio") {
+                        rodaje.accion(.silenciarAvisos)
+                    }
+                    .buttonStyle(.secundario)
                 }
                 Spacer()
                 Button("Terminar") { rodaje.terminar() }.buttonStyle(.primario)
@@ -257,6 +265,21 @@ private struct Terminada: View {
                 DatoMono("NP", Formato.potencia(resumen.potenciaNormalizada.map { Int($0.rounded()) }))
                 DatoMono("Trabajo", Formato.energia(resumen.kilojulios))
                 DatoMono("Pulso", Formato.pulso(resumen.pulsoMedio))
+            }
+            let fuera = rodaje.sesion.avisos.fueraDeZona.filas
+            if rodaje.workout != nil {
+                VStack(alignment: .leading, spacing: Espacio.e2) {
+                    Text("Fuera de zona").estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
+                    if fuera.isEmpty {
+                        Text("Todo el entreno dentro de lo que pedía.").estilo(.texto).foregroundStyle(Paleta.texto)
+                    } else {
+                        HStack(spacing: Espacio.e8) {
+                            ForEach(fuera, id: \.etiqueta) { fila in
+                                DatoMono(fila.etiqueta, Medida(valor: Formato.duracion(fila.segundos), unidad: ""))
+                            }
+                        }
+                    }
+                }
             }
             if rodaje.ftp > 0, !rodaje.muestras.isEmpty {
                 let tramos = rodaje.muestras.map {
