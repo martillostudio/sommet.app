@@ -54,7 +54,7 @@ final class RodajeEnCurso {
         self.reloj = reloj
         self.aplicar = aplicar
         self.sonar = sonar
-        sesion = SesionEntreno(workout: workout, ftp: ftp)
+        sesion = SesionEntreno(workout: workout, ftp: ftp, fcMax: fcMax, limitesPulso: limitesPulso)
         grabadorURL = carpeta.appendingPathComponent("\(id.uuidString).\(GrabadorSesion.extensionArchivo)")
     }
 
@@ -108,6 +108,9 @@ final class RodajeEnCurso {
             limitesZonasPulso: limitesPulso)
     }
 
+    /// Segundos que quedan de avisos silenciados (`nil` si no lo están).
+    var silencioRestante: Double? { sesion.silencioRestante(en: reloj.now) }
+
     // MARK: Entradas
 
     func datos(_ d: IndoorBikeData) {
@@ -147,6 +150,9 @@ final class RodajeEnCurso {
         if let objetivo = paso.objetivo {
             aplicar(objetivo)
             log.notice("Objetivo al rodillo: \(String(describing: objetivo), privacy: .public)")
+        }
+        if let aviso = paso.aviso {
+            log.notice("Aviso (\(String(describing: aviso.tipo), privacy: .public)): \(aviso.texto, privacy: .public)")
         }
         for s in paso.sonidos {
             sonar(s)

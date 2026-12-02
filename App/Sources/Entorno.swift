@@ -97,6 +97,23 @@ final class Entorno {
         }
     }
 
+    // MARK: Plan
+
+    /// Lo que toca hoy en el plan de invierno (`nil` si no se sabe en qué semana estás).
+    var planDeHoy: PlanDelDia? {
+        guard let inicio = preferencias.inicioPlan else { return nil }
+        return TrainingPlan.winter.plan(on: .now, start: inicio, moved: preferencias.sesionesMovidas)
+    }
+
+    var semanaDelPlan: Int? {
+        preferencias.inicioPlan.flatMap { TrainingPlan.winter.weekNumber(on: .now, start: $0) }
+    }
+
+    func elegirSemanaDelPlan(_ semana: Int) {
+        let n = min(max(semana, 1), TrainingPlan.winter.weeks.count)
+        preferencias.inicioPlan = TrainingPlan.start(forWeek: n, on: .now)
+    }
+
     // MARK: Rodaje
 
     /// Prepara una sesión (con entreno o rodaje libre). Se empieza desde la pantalla de rodaje.

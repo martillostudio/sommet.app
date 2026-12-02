@@ -10,7 +10,7 @@ APP      := $(DERIVED)/Build/Products/Debug/Sommet.app
 PAQUETE  := Packages/SommetKit
 FUENTES  := App/Sources $(PAQUETE)/Package.swift $(PAQUETE)/Sources $(PAQUETE)/Tests
 
-.PHONY: help test comparar-taylor exportar-taylor exportar-fit project build build-ios run instalar demo pantallas galeria galeria-png captura capturas logs lint format clean
+.PHONY: help test comparar-taylor exportar-taylor traer-taylor exportar-fit project build build-ios run instalar demo pantallas galeria galeria-png captura capturas logs lint format clean
 
 help:            ## Lista los comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -28,6 +28,9 @@ comparar-taylor: ## Compara las métricas con tus actividades de taylor-zwift y 
 
 exportar-taylor: ## Deja tus actividades y tu perfil de taylor-zwift en el Escritorio para importarlos en SOMMET
 	tools/exportar-taylor.sh
+
+traer-taylor:    ## Copia la clave de intervals.icu y la semana del plan de taylor-zwift a SOMMET (cierra SOMMET antes)
+	tools/traer-de-taylor.sh
 
 exportar-fit:    ## Convierte tus actividades de taylor-zwift en .fit (Escritorio) para probarlos en intervals.icu y Garmin Connect
 	@test -d "$(HOME)/Desktop/SOMMET-desde-taylor" || tools/exportar-taylor.sh
