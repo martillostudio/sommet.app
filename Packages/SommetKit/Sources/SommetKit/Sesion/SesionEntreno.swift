@@ -123,7 +123,22 @@ public struct SesionEntreno: Sendable {
             erg?.subirIntensidad()
         case .intensidadMenos, .marchaMenos:
             erg?.bajarIntensidad()
+        case .silenciarAvisos:
+            if avisos.silenciado(en: t) {
+                avisos.quitarSilencio()
+            } else {
+                avisos.silenciar(hasta: t + Self.segundosSilencio)
+            }
         }
+    }
+
+    /// Cuánto dura el silencio de los avisos.
+    public static let segundosSilencio: Double = 600
+
+    /// Segundos que quedan de silencio (`nil` si no está silenciado).
+    public func silencioRestante(en t: Double) -> Double? {
+        guard avisos.silenciado(en: t), let hasta = avisos.silencioHasta else { return nil }
+        return hasta - t
     }
 
     /// Avanza hasta `t`: muestras nuevas, objetivo para el rodillo si cambia y sonidos.

@@ -6,6 +6,8 @@ public enum AccionMando: String, CaseIterable, Codable, Sendable {
     case saltarIntervalo
     case intensidadMas
     case intensidadMenos
+    /// Silencia los avisos 10 minutos (o quita el silencio). Sin botón por defecto: se asigna en Ajustes.
+    case silenciarAvisos
 
     public var nombre: String {
         switch self {
@@ -15,6 +17,7 @@ public enum AccionMando: String, CaseIterable, Codable, Sendable {
         case .saltarIntervalo: "Saltar intervalo"
         case .intensidadMas: "Intensidad +5 %"
         case .intensidadMenos: "Intensidad −5 %"
+        case .silenciarAvisos: "Silenciar avisos 10 min"
         }
     }
 }

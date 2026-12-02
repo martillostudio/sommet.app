@@ -180,4 +180,158 @@ struct MotorAvisosTests {
         #expect(m.actual == nil)
         #expect(m.segundosPorTipo[.cadenciaBaja] == 1)
     }
+
+    // MARK: Sensor de pulso perdido
+
+    @Test("La banda deja de mandar pulso 10 s: aviso; vuelve el pulso: se va")
+    func sinPulso() {
+        var m = MotorAvisos(fcMax: 185)
+        durante(&m, 30, desde: 0, erg)
+        var sin = erg
+        sin.pulso = nil
+        #expect(durante(&m, 10, desde: 30, sin).isEmpty)
+        let nuevos = durante(&m, 2, desde: 40, sin)
+        #expect(nuevos.map(\.tipo) == [.sinPulso])
+        #expect(m.actual?.nivel == .aviso)
+        m.evaluar(erg, en: 42)
+        #expect(m.actual == nil)
+    }
+
+    @Test("Sin banda desde el principio no hay aviso de pulso perdido")
+    func sinBandaNuncaAvisa() {
+        var m = MotorAvisos(fcMax: 185)
+        var sin = erg
+        sin.pulso = nil
+        #expect(durante(&m, 300, desde: 0, sin).isEmpty)
+    }
+
+    // MARK: Deriva de pulso
+
+    /// Un bloque estable de Z2 de `segundos`: el pulso es `pulso(s)` con los vatios fijos.
+    func bloqueZ2(
+        _ m: inout MotorAvisos, _ segundos: Int, potencia: Int = 150, pulso: (Int) -> Int
+    ) -> [AvisoRodaje] {
+        var nuevos: [AvisoRodaje] = []
+        for s in 0..<segundos {
+            var l = LecturaAvisos(
+                potencia: potencia, cadencia: 90, pulso: pulso(s), objetivo: potencia, rangoCadencia: 85...95,
+                segundosEnTramo: Double(s), zonaPulso: "Z2", rangoPulso: 111...150, tramoEstable: true)
+            l.segundosEnBloquePulso = Double(s)
+            if let a = m.evaluar(l, en: Double(s)) { nuevos.append(a) }
+        }
+        return nuevos
+    }
+
+    @Test("Pulso estable a los mismos vatios: sin deriva")
+    func sinDeriva() {
+        var m = MotorAvisos(fcMax: 185)
+        #expect(bloqueZ2(&m, 1800) { _ in 130 }.isEmpty)
+    }
+
+    @Test("El pulso sube más de un 5 % a los mismos vatios: aviso de deriva (sin sonido)")
+    func deriva() {
+        var m = MotorAvisos(fcMax: 185)
+        let nuevos = bloqueZ2(&m, 1200) { $0 < 600 ? 130 : 140 }
+        #expect(nuevos.map(\.tipo) == [.derivaPulso])
+        #expect(m.actual?.nivel == .informacion)
+        #expect(m.actual?.texto.hasPrefix("Deriva de pulso: +8 % a los mismos vatios (130 → 140 ppm).") == true)
+    }
+
+    @Test("La deriva compara pulso entre vatios: si suben los vatios, no es deriva")
+    func derivaConMasVatios() {
+        var m = MotorAvisos(fcMax: 185)
+        var nuevos: [AvisoRodaje] = []
+        for s in 0..<1200 {
+            let w = s < 600 ? 150 : 162
+            var l = LecturaAvisos(
+                potencia: w, cadencia: 90, pulso: s < 600 ? 130 : 140, objetivo: w, rangoCadencia: 85...95,
+                segundosEnTramo: Double(s), zonaPulso: "Z2", rangoPulso: 111...150, tramoEstable: true)
+            l.segundosEnBloquePulso = Double(s)
+            if let a = m.evaluar(l, en: Double(s)) { nuevos.append(a) }
+        }
+        #expect(nuevos.isEmpty)
+    }
+
+    @Test("Un bloque nuevo vuelve a tomar la referencia de pulso")
+    func derivaPorBloque() {
+        var m = MotorAvisos(fcMax: 185)
+        _ = bloqueZ2(&m, 700) { _ in 130 }
+        // Otro bloque que empieza ya con el pulso más alto: su referencia es la suya.
+        var nuevos: [AvisoRodaje] = []
+        for s in 0..<1200 {
+            var l = LecturaAvisos(
+                potencia: 150, cadencia: 90, pulso: 140, objetivo: 150, rangoCadencia: 85...95,
+                segundosEnTramo: Double(s), zonaPulso: "Z2", rangoPulso: 111...150, tramoEstable: true)
+            l.segundosEnBloquePulso = Double(s)
+            if let a = m.evaluar(l, en: 700 + Double(s)) { nuevos.append(a) }
+        }
+        #expect(nuevos.isEmpty)
+    }
+
+    // MARK: Silenciar
+
+    @Test("Silenciar quita el aviso y no deja salir otros, salvo la alerta")
+    func silenciar() {
+        var m = MotorAvisos(fcMax: 185)
+        var baja = erg
+        baja.potencia = 120
+        durante(&m, 21, desde: 0, baja)
+        #expect(m.actual?.tipo == .potenciaBaja)
+        m.silenciar(hasta: 21 + 600)
+        #expect(m.silenciado(en: 30))
+        #expect(durante(&m, 300, desde: 21, baja).isEmpty)
+        #expect(m.actual == nil)
+        baja.pulso = 178
+        #expect(durante(&m, 6, desde: 321, baja).map(\.tipo) == [.pulsoMuyAlto])
+    }
+
+    @Test("Pasado el silencio, los avisos vuelven")
+    func finDelSilencio() {
+        var m = MotorAvisos(fcMax: 185)
+        m.silenciar(hasta: 600)
+        var baja = erg
+        baja.potencia = 120
+        #expect(durante(&m, 600, desde: 0, baja).isEmpty)
+        #expect(!m.silenciado(en: 600))
+        #expect(durante(&m, 2, desde: 600, baja).map(\.tipo) == [.potenciaBaja])
+    }
+
+    @Test("Quitar el silencio antes de tiempo")
+    func quitarSilencio() {
+        var m = MotorAvisos(fcMax: 185)
+        m.silenciar(hasta: 600)
+        m.quitarSilencio()
+        #expect(!m.silenciado(en: 10))
+    }
+
+    // MARK: Tiempo fuera de zona
+
+    @Test("Cuenta el tiempo fuera de zona aunque el aviso no se vea (silenciado o antes de aparecer)")
+    func tiempoFueraDeZona() {
+        var m = MotorAvisos(fcMax: 185)
+        var lenta = erg
+        lenta.cadencia = 70
+        durante(&m, 31, desde: 0, lenta)  // 30 s con la cadencia baja (la primera lectura no suma)
+        m.silenciar(hasta: 10_000)
+        var baja = erg
+        baja.potencia = 120
+        durante(&m, 61, desde: 31, baja)  // 61 s por debajo, silenciado
+        durante(&m, 10, desde: 92, erg)
+        let f = m.fueraDeZona
+        #expect(f.cadencia == 30)
+        #expect(f.potenciaBaja == 61)
+        #expect(f.potenciaAlta == 0)
+        #expect(f.filas.map(\.etiqueta) == ["Por debajo del objetivo", "Cadencia fuera"])
+    }
+
+    @Test("En pausa no se cuenta tiempo fuera de zona")
+    func fueraDeZonaEnPausa() {
+        var m = MotorAvisos(fcMax: 185)
+        var lenta = erg
+        lenta.cadencia = 70
+        durante(&m, 11, desde: 0, lenta)
+        m.reiniciar(en: 11)
+        durante(&m, 11, desde: 500, lenta)
+        #expect(m.fueraDeZona.cadencia == 20)
+    }
 }

@@ -175,4 +175,30 @@ struct SesionEntrenoAvisosTests {
         #expect(traza.sesion.avisos.actual?.tipo == .cadenciaBaja)
         #expect(traza.sesion.avisos.actual?.texto.contains("95–105 rpm") == true)
     }
+
+    @Test("Silenciar avisos con el mando: 10 minutos; otra pulsación lo quita")
+    func silenciarAvisos() {
+        var traza = TrazaEntreno(
+            Workout(
+                id: "a", name: "a", category: .tempo, summary: "", steps: [.steady(seconds: 120, power: 0.8)]))
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(2)
+        traza.sesion.accion(.silenciarAvisos, en: 2)
+        #expect(traza.sesion.silencioRestante(en: 3) == 599)
+        traza.sesion.accion(.silenciarAvisos, en: 4)
+        #expect(traza.sesion.silencioRestante(en: 5) == nil)
+    }
+
+    @Test("Silenciado, el aviso no suena ni se ve")
+    func silenciadoNoSuena() {
+        var traza = TrazaEntreno(
+            Workout(
+                id: "a", name: "a", category: .tempo, summary: "", steps: [.steady(seconds: 120, power: 0.8)]))
+        traza.sesion.empezar(en: 0)
+        traza.sesion.accion(.silenciarAvisos, en: 0)
+        traza.pedalear(35, vatios: 120)  // muy por debajo de los 160 W
+        #expect(traza.sesion.avisos.actual == nil)
+        #expect(!traza.sonidos.contains { if case .aviso = $0.1 { true } else { false } })
+        #expect(traza.sesion.avisos.fueraDeZona.potenciaBaja > 0)
+    }
 }
