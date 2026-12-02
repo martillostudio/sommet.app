@@ -7,12 +7,12 @@ import Testing
 struct PlanEntrenoTests {
     var calendario: Calendar {
         var c = Calendar(identifier: .gregorian)
-        c.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        c.timeZone = TimeZone(identifier: "Europe/Madrid") ?? .current
         return c
     }
 
     func fecha(_ dia: Int, _ mes: Int = 12, hora: Int = 18) -> Date {
-        calendario.date(from: DateComponents(year: 2026, month: mes, day: dia, hour: hora))!
+        calendario.date(from: DateComponents(year: 2026, month: mes, day: dia, hour: hora)) ?? .distantPast
     }
 
     /// El plan de taylor-zwift empezó el lunes 16-nov-2026.
@@ -65,7 +65,7 @@ struct PlanEntrenoTests {
     @Test("Antes de empezar y después de acabar no hay plan")
     func fuera() {
         #expect(TrainingPlan.winter.plan(on: fecha(10, 11), start: inicio, calendar: calendario) == nil)
-        let despues = calendario.date(byAdding: .day, value: 16 * 7, to: inicio)!
+        let despues = calendario.date(byAdding: .day, value: 16 * 7, to: inicio) ?? .distantPast
         #expect(TrainingPlan.winter.plan(on: despues, start: inicio, calendar: calendario) == nil)
     }
 
