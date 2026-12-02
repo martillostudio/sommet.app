@@ -242,4 +242,5 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F4.4 – F4.5 | ☐ | F4.4 espera a decidir cuándo pasar del plan de invierno al motor; F4.5 necesita el Edge. |
 | F4.6 Avisos | ⏳ | Aviso diario y resumen del domingo, con tests. Falta activarlos en Ajustes y ver llegar uno. |
 | F5.1 Rutas GPX | ⏳ | Importar, suavizar, pendiente por distancia y perfil, con tests; en Entrenar → Rutas. Falta seguirla en SIM (necesita F3.3 y el rodillo). |
-| F5.2 – F5.5 | ☐ | |
+| F5.5 Exportación completa | ⏳ | Exportar e importar una carpeta con todo (JSON, muestras y .fit), con tests de ida y vuelta. Falta probarlo a mano en el Mac. |
+| F5.2 – F5.4 | ☐ | F5.2 necesita descargar OSM y Copernicus; F5.3–F5.4 son de diseño (🎨). |

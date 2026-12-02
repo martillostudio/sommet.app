@@ -37,6 +37,8 @@ struct AjustesView: View {
 
             seccion("Importar de taylor-zwift") { ImportarTaylorView() }
 
+            seccion("Copia de seguridad") { CopiaSeguridadView() }
+
             seccion("Botones de los mandos") { BotonesAjustes() }
 
             seccion("Avisos") { AvisosAjustes() }
