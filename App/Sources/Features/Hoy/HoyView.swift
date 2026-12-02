@@ -37,6 +37,10 @@ struct HoyView: View {
                 Aviso("Aún no sabemos en qué semana del plan estás. Elígela en Plan.")
             }
 
+            if let hoy = entorno.forma.last {
+                FormaHoy(hoy: hoy, haceUnaSemana: entorno.forma.dropLast(7).last)
+            }
+
             VStack(alignment: .leading, spacing: Espacio.e3) {
                 EncabezadoSeccion("Dispositivos")
                 if entorno.hub.devices.isEmpty {
@@ -56,6 +60,38 @@ struct HoyView: View {
     private func empezar(_ w: Workout) {
         entorno.prepararRodaje(w)
         abrirRodaje()
+    }
+}
+
+/// Forma, fatiga y equilibrio de hoy, con cómo han cambiado en la última semana.
+private struct FormaHoy: View {
+    let hoy: DiaForma
+    let haceUnaSemana: DiaForma?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Espacio.e3) {
+            EncabezadoSeccion("Forma")
+            HStack(alignment: .top, spacing: Espacio.e8) {
+                dato("Forma · CTL", hoy.ctl, antes: haceUnaSemana?.ctl)
+                dato("Fatiga · ATL", hoy.atl, antes: haceUnaSemana?.atl)
+                dato("Equilibrio · TSB", hoy.tsb, antes: haceUnaSemana?.tsb)
+                VStack(alignment: .leading, spacing: Espacio.e1) {
+                    Text("Estado").estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
+                    Text(hoy.estado.nombre).estilo(.dato).foregroundStyle(Paleta.texto)
+                }
+            }
+            Text(hoy.estado.explicacion).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+        }
+    }
+
+    private func dato(_ etiqueta: String, _ valor: Double, antes: Double?) -> some View {
+        VStack(alignment: .leading, spacing: Espacio.e1) {
+            DatoMono(etiqueta, Medida(valor: Formato.entero(valor), unidad: ""))
+            if let antes {
+                Text("\(Formato.conSigno(valor - antes)) en 7 días").estilo(.etiqueta)
+                    .foregroundStyle(Paleta.textoTerciario)
+            }
+        }
     }
 }
 

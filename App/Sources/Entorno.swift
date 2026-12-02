@@ -33,6 +33,11 @@ final class Entorno {
     /// Si hay clave de intervals.icu guardada (nunca en modo demo ni en las capturas).
     private(set) var intervalsConectado = false
     @ObservationIgnored private var ticCola: (any ScheduledTask)?
+    @ObservationIgnored private var ticSalidas: (any ScheduledTask)?
+    /// Forma de los últimos días (CTL, ATL, TSB) con las sesiones de la app y las salidas de fuera.
+    private(set) var forma: [DiaForma] = []
+    /// Cuándo se trajeron por última vez las salidas de intervals.icu.
+    private(set) var salidasSincronizadas: Date?
     /// La sesión de rodaje en marcha (o preparada, o terminada a falta de guardar).
     private(set) var rodaje: RodajeEnCurso?
     static let cuentaIntervals = "intervals.icu"
@@ -69,6 +74,7 @@ final class Entorno {
         buscarSesionesAMedias()
         if let carpeta = opciones.carpetaImportarTaylor { importarTaylorAlAbrir(carpeta) }
         configurarCola(clave: temporal ? nil : Llavero.leer(cuenta: Self.cuentaIntervals))
+        actualizarForma()
 
         if opciones.modoCaptura {
             log.notice("Arranque en modo captura")
@@ -143,6 +149,7 @@ final class Entorno {
                 nombre: rodaje.nombre, inicio: rodaje.inicio ?? .now, resumen: resumen, ftp: rodaje.ftp,
                 archivo: archivo.lastPathComponent, comoVenias: rodaje.comoVienes, esfuerzo: esfuerzo, notas: notas)
             log.notice("Sesión guardada: «\(rodaje.nombre, privacy: .public)»")
+            actualizarForma()
             if !esTemporal { subir(sesion) }
         } catch {
             log.error("No se pudo guardar la sesión: \(String(describing: error), privacy: .public)")
@@ -206,6 +213,54 @@ final class Entorno {
             reloj: reloj)
         ticCola?.cancel()
         procesarColaYProgramar()
+        ticSalidas?.cancel()
+        sincronizarSalidasYProgramar(clave: clave)
+    }
+
+    // MARK: Carga y forma
+
+    /// Días de salidas que se traen de intervals.icu: un año basta para que la CTL (42 días) no dependa
+    /// de lo que hubo antes.
+    static let diasSalidas = 365
+
+    /// Recalcula la forma de los últimos 42 días con todo lo que hay en la app.
+    func actualizarForma() {
+        let calendario = Calendar.current
+        let hoy = reloj.date
+        guard let desde = calendario.date(byAdding: .day, value: -Self.diasSalidas, to: hoy),
+            let mostrar = calendario.date(byAdding: .day, value: -41, to: hoy)
+        else { return }
+        do {
+            let cargas = try RepositorioSalidas(context: contenedor.mainContext).cargas(desde: desde)
+            forma = CargaForma.serie(cargas: cargas, desde: mostrar, hasta: hoy, calendario: calendario)
+        } catch {
+            log.error("No se pudo calcular la forma: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// Trae las salidas de fuera de intervals.icu (al abrir y cada 6 horas) y recalcula la forma.
+    private func sincronizarSalidasYProgramar(clave: String?) {
+        guard let clave, !clave.isEmpty, !esTemporal else { return }
+        let hasta = reloj.date
+        guard let desde = Calendar.current.date(byAdding: .day, value: -Self.diasSalidas, to: hasta) else { return }
+        let conector = ConectorIntervals(clave: clave)
+        let log = self.log
+        Task { [weak self] in
+            do {
+                let actividades = try await conector.actividades(desde: desde, hasta: hasta)
+                guard let self else { return }
+                try RepositorioSalidas(context: self.contenedor.mainContext)
+                    .sincronizar(actividades, desde: desde, hasta: hasta)
+                self.salidasSincronizadas = self.reloj.date
+                self.actualizarForma()
+                log.notice("Salidas de intervals.icu: \(actividades.count) actividades leídas")
+            } catch {
+                log.error("No se pudieron traer las salidas: \(String(describing: error), privacy: .public)")
+            }
+        }
+        ticSalidas = reloj.schedule(after: 6 * 3600) { [weak self] in
+            self?.sincronizarSalidasYProgramar(clave: clave)
+        }
     }
 
     private func procesarColaYProgramar() {

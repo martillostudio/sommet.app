@@ -20,11 +20,13 @@ test:            ## Tests de SommetKit (sin hardware)
 
 TAYLOR := $(HOME)/Library/Containers/studio.martillo.taylorzwift/Data/Library/Application Support/Actividades
 
-comparar-taylor: ## Compara las métricas con tus actividades de taylor-zwift y la carga de intervals.icu (no guarda nada en git)
+comparar-taylor: ## Compara métricas y forma (CTL/ATL) con taylor-zwift e intervals.icu (no guarda nada en git)
 	@mkdir -p build
 	@defaults export studio.martillo.taylorzwift - | plutil -extract intervalsRecientes raw -o - - | base64 -d > build/intervals-recientes.json
+	@defaults export studio.martillo.taylorzwift - | plutil -extract intervalsForma raw -o - - | base64 -d > build/intervals-forma.json
 	cd $(PAQUETE) && SOMMET_ACTIVIDADES_TAYLOR="$(TAYLOR)" SOMMET_INTERVALS_RECIENTES="$(CURDIR)/build/intervals-recientes.json" \
-		SOMMET_FTP_INTERVALS=$${FTP:-185} swift test --filter ComparacionTaylor 2>&1 | grep -v -E '^\[|^Building|^Compiling|^Write|^Emitting|^Linking|^Planning|^Build'
+		SOMMET_INTERVALS_FORMA="$(CURDIR)/build/intervals-forma.json" \
+		SOMMET_FTP_INTERVALS=$${FTP:-185} swift test --filter 'ComparacionTaylor|ComparacionForma' 2>&1 | grep -v -E '^\[|^Building|^Compiling|^Write|^Emitting|^Linking|^Planning|^Build'
 
 exportar-taylor: ## Deja tus actividades y tu perfil de taylor-zwift en el Escritorio para importarlos en SOMMET
 	tools/exportar-taylor.sh

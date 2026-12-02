@@ -76,6 +76,12 @@ public enum Formato {
         return "\(m):\(ss)"
     }
 
+    /// Cambio redondeado a entero con su signo: «+3», «−2» (menos tipográfico), «0».
+    public static func conSigno(_ valor: Double) -> String {
+        let n = Int(valor.rounded())
+        return n > 0 ? "+\(n)" : n < 0 ? menos + String(-n) : "0"
+    }
+
     /// Entero redondeado, con signo menos tipográfico.
     public static func entero(_ valor: Double) -> String {
         let n = Int(valor.rounded())

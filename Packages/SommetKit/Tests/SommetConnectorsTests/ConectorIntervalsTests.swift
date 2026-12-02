@@ -123,4 +123,59 @@ struct ConectorIntervalsTests {
         let p = PoliticaReintentos()
         #expect((1...6).map(p.espera(intentos:)) == [60, 300, 900, 3600, 21_600, 21_600])
     }
+
+    // MARK: Actividades (para la carga)
+
+    let actividadesJSON = #"""
+        [{"id":"i215085876","start_date_local":"2026-11-30T18:05:12","name":"Tempo 3×10'","type":"VirtualRide",
+          "moving_time":3610,"icu_training_load":71,"external_id":"sommet-ABC","trainer":true},
+         {"id":"i216000001","start_date_local":"2026-11-29T09:30:00","name":"Gravel","type":"GravelRide",
+          "moving_time":10800,"elapsed_time":11500,"icu_training_load":152.5},
+         {"id":12345,"start_date_local":"2026-11-28T10:00:00","name":"Paseo","type":"Walk","elapsed_time":1800},
+         {"name":"sin id ni fecha"}]
+        """#
+
+    @Test("Actividades: GET con oldest y newest (días) y autenticación")
+    func peticionActividades() async throws {
+        let servidor = ServidorSimulado(.http(200, "[]"))
+        let c = ConectorIntervals(clave: "k", cliente: servidor)
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Madrid") ?? .current
+        let desde = try #require(cal.date(from: DateComponents(year: 2026, month: 8, day: 4, hour: 12)))
+        let hasta = try #require(cal.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: 23)))
+        _ = try await c.actividades(desde: desde, hasta: hasta, calendario: cal)
+        let p = try #require(servidor.peticiones.first)
+        let url = try #require(p.url)
+        #expect(url.path == "/api/v1/athlete/0/activities")
+        let consulta = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        #expect(consulta.contains(URLQueryItem(name: "oldest", value: "2026-08-04")))
+        #expect(consulta.contains(URLQueryItem(name: "newest", value: "2026-12-02")))
+        #expect(p.httpMethod ?? "GET" == "GET")
+        #expect(p.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Basic ") == true)
+    }
+
+    @Test("Actividades: lee id, hora local, nombre, tipo, duración, carga e id externo; ignora lo que no se entiende")
+    func leerActividades() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Madrid") ?? .current
+        let lista = ConectorIntervals.leerActividades(Data(actividadesJSON.utf8), zona: cal.timeZone)
+        #expect(lista.map(\.id) == ["i215085876", "i216000001", "12345"])
+        let tempo = lista[0]
+        #expect(
+            tempo.inicio
+                == cal.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 18, minute: 5, second: 12)))
+        #expect(tempo.carga == 71)
+        #expect(tempo.idExterno == "sommet-ABC")
+        #expect(tempo.segundos == 3610)
+        #expect(lista[1].carga == 152.5)
+        #expect(lista[1].tipo == "GravelRide")
+        #expect(lista[2].carga == nil)
+        #expect(lista[2].segundos == 1800)
+    }
+
+    @Test("Actividades sin clave: no conectado")
+    func actividadesSinClave() async {
+        let c = ConectorIntervals(clave: nil, cliente: ServidorSimulado(.http(200, "[]")))
+        await #expect(throws: ErrorSubida.noConectado) { try await c.actividades(desde: .now, hasta: .now) }
+    }
 }
