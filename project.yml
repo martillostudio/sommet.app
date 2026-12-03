@@ -49,6 +49,8 @@ targets:
       base:
         PRODUCT_NAME: Sommet
         PRODUCT_BUNDLE_IDENTIFIER: app.sommet.Sommet
+        # Icono: App/Resources/Assets.xcassets, generado con `make icono`.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: SOMMET
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: SOMMET usa Bluetooth para conectarse al rodillo, a los mandos y a la banda de pecho.
