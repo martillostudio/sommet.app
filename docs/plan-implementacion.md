@@ -241,4 +241,5 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F4.3 Motor de plan | ✅ | Adelantado. Generador de semanas por bloques y 6 reglas como datos, con tests en tabla. Sin conectar a Hoy y Plan (F4.4). |
 | F4.4 – F4.5 | ☐ | F4.4 espera a decidir cuándo pasar del plan de invierno al motor; F4.5 necesita el Edge. |
 | F4.6 Avisos | ⏳ | Aviso diario y resumen del domingo, con tests. Falta activarlos en Ajustes y ver llegar uno. |
-| F5.1 – F5.5 | ☐ | |
+| F5.1 Rutas GPX | ⏳ | Importar, suavizar, pendiente por distancia y perfil, con tests; en Entrenar → Rutas. Falta seguirla en SIM (necesita F3.3 y el rodillo). |
+| F5.2 – F5.5 | ☐ | |

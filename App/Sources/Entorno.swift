@@ -26,6 +26,8 @@ final class Entorno {
     var rodajeEnBarra = false
     /// Dónde se graban las muestras de cada sesión (un archivo por sesión).
     @ObservationIgnored let carpetaSesiones: URL
+    /// Rutas GPX importadas (archivos en Application Support/Rutas).
+    @ObservationIgnored let rutas: CarpetaRutas
     /// Sesiones que se quedaron a medias (la app se cerró rodando): se ofrecen al abrir.
     private(set) var sesionesAMedias: [SesionGrabada] = []
     /// Cola de subidas a intervals.icu (y a Strava o Garmin cuando se puedan usar).
@@ -61,6 +63,8 @@ final class Entorno {
             opciones.modoDemo || opciones.modoCaptura || opciones.modoGaleria || opciones.carpetaCapturas != nil
         contenedor = Self.abrirAlmacen(enMemoria: temporal)
         carpetaSesiones = Self.carpetaSesiones(temporal: temporal)
+        rutas = CarpetaRutas(
+            carpeta: carpetaSesiones.deletingLastPathComponent().appendingPathComponent("Rutas", isDirectory: true))
         preferencias = Self.abrirPreferencias(temporal: temporal, opciones: opciones)
         hub = DeviceHub(provider: SinDispositivos(), memory: InMemoryDeviceMemory(), clock: reloj)
         entrenoDeEjemplo = EntrenoDeEjemplo(ftp: 185, reloj: reloj, aplicar: { _ in })

@@ -58,6 +58,8 @@ struct EntrenarView: View {
                     TarjetaEntreno(workout: w) { detalle = w }
                 }
             }
+
+            RutasSeccion()
         }
         .fileImporter(isPresented: $importando, allowedContentTypes: Self.tiposZwo, allowsMultipleSelection: true) {
             importar($0)
@@ -93,6 +95,81 @@ struct EntrenarView: View {
             fallidos.isEmpty
             ? nil
             : "No se pudo leer \(fallidos.joined(separator: ", ")): no parece un entreno .zwo. Expórtalo otra vez desde la app de origen."
+    }
+}
+
+/// Rutas GPX importadas: distancia, desnivel y perfil coloreado por pendiente.
+private struct RutasSeccion: View {
+    @Environment(Entorno.self) private var entorno
+    @State private var rutas: [CarpetaRutas.Guardada] = []
+    @State private var importando = false
+    @State private var aviso: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Espacio.e3) {
+            EncabezadoSeccion("Rutas")
+            Text("GPX de Garmin, Komoot, Strava o Wikiloc. Rodarlas en el rodillo llegará con las marchas virtuales.")
+                .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+            Button("Importar GPX") { importando = true }.buttonStyle(.secundario)
+            if let aviso { Aviso(aviso) }
+            ForEach(rutas) { g in
+                Tarjeta {
+                    VStack(alignment: .leading, spacing: Espacio.e3) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(g.ruta.nombre).estilo(.titulo).foregroundStyle(Paleta.texto)
+                            Spacer()
+                            Button("Borrar") { borrar(g) }.buttonStyle(.secundario)
+                        }
+                        HStack(spacing: Espacio.e8) {
+                            DatoMono("Distancia", Formato.distancia(g.ruta.distancia))
+                            DatoMono("Desnivel", Medida(valor: Formato.entero(g.ruta.desnivelPositivo), unidad: "m"))
+                            DatoMono(
+                                "Altitud",
+                                Medida(
+                                    valor:
+                                        "\(Formato.entero(g.ruta.altitudMinima))–\(Formato.entero(g.ruta.altitudMaxima))",
+                                    unidad: "m"))
+                        }
+                        PerfilEtapa(
+                            PerfilBarras(tramos: g.ruta.tramos(cada: 100), barras: 60), coloreado: .pendiente
+                        )
+                        .frame(height: 80)
+                    }
+                }
+            }
+        }
+        .onAppear { rutas = entorno.rutas.todas() }
+        .fileImporter(isPresented: $importando, allowedContentTypes: Self.tipos, allowsMultipleSelection: true) {
+            importar($0)
+        }
+    }
+
+    private static let tipos: [UTType] = [UTType(filenameExtension: "gpx") ?? .xml, .xml]
+
+    private func importar(_ resultado: Result<[URL], any Error>) {
+        guard case .success(let urls) = resultado else {
+            aviso = "No se pudo abrir el archivo. Prueba otra vez."
+            return
+        }
+        var fallos: [String] = []
+        for url in urls {
+            let acceso = url.startAccessingSecurityScopedResource()
+            defer { if acceso { url.stopAccessingSecurityScopedResource() } }
+            do {
+                try entorno.rutas.importar(try Data(contentsOf: url), nombreArchivo: url.lastPathComponent)
+            } catch let error as Ruta.Error {
+                fallos.append("\(url.lastPathComponent): \(error.mensaje)")
+            } catch {
+                fallos.append("\(url.lastPathComponent): \(Ruta.Error.ilegible.mensaje)")
+            }
+        }
+        aviso = fallos.isEmpty ? nil : fallos.joined(separator: "\n")
+        rutas = entorno.rutas.todas()
+    }
+
+    private func borrar(_ g: CarpetaRutas.Guardada) {
+        try? entorno.rutas.borrar(g)
+        rutas = entorno.rutas.todas()
     }
 }
 
