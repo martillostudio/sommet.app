@@ -42,6 +42,12 @@ public final class Preferencias {
     public var sesionesMovidas: [String: String] {
         didSet { defaults.set(sesionesMovidas, forKey: Clave.movidas) }
     }
+    /// Aviso con el entreno del día (notificación local).
+    public var avisoDiario: Bool { didSet { defaults.set(avisoDiario, forKey: Clave.avisoDiario) } }
+    /// Hora del aviso diario, en minutos desde medianoche (por defecto 8:00).
+    public var minutoAviso: Int { didSet { defaults.set(minutoAviso, forKey: Clave.minutoAviso) } }
+    /// Resumen de la semana el domingo por la tarde.
+    public var resumenSemanal: Bool { didSet { defaults.set(resumenSemanal, forKey: Clave.resumen) } }
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -54,6 +60,9 @@ public final class Preferencias {
         static let sonidos = "sonidos"
         static let inicioPlan = "inicioPlan"
         static let movidas = "sesionesMovidas"
+        static let avisoDiario = "avisoDiario"
+        static let minutoAviso = "minutoAviso"
+        static let resumen = "resumenSemanal"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -68,5 +77,8 @@ public final class Preferencias {
         sonidos = defaults.object(forKey: Clave.sonidos) as? Bool ?? true
         inicioPlan = (defaults.object(forKey: Clave.inicioPlan) as? Double).map(Date.init(timeIntervalSince1970:))
         sesionesMovidas = defaults.dictionary(forKey: Clave.movidas) as? [String: String] ?? [:]
+        avisoDiario = defaults.bool(forKey: Clave.avisoDiario)
+        minutoAviso = defaults.object(forKey: Clave.minutoAviso) as? Int ?? 8 * 60
+        resumenSemanal = defaults.bool(forKey: Clave.resumen)
     }
 }

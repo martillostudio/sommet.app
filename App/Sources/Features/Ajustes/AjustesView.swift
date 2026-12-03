@@ -39,6 +39,8 @@ struct AjustesView: View {
 
             seccion("Botones de los mandos") { BotonesAjustes() }
 
+            seccion("Avisos") { AvisosAjustes() }
+
             seccion("Apariencia") {
                 FilaAjuste("Tema") {
                     SelectorOpciones(Tema.allCases.map { ($0, $0.nombre) }, seleccion: $preferencias.tema)
@@ -134,6 +136,38 @@ struct ZonasAjustes: View {
                         .frame(width: 130, alignment: .leading)
                     Text(z.rango).estilo(.dato).foregroundStyle(Paleta.texto)
                 }
+            }
+        }
+    }
+}
+
+/// Aviso diario con el entreno de hoy y resumen del domingo.
+struct AvisosAjustes: View {
+    @Environment(Entorno.self) private var entorno
+
+    var body: some View {
+        let p = entorno.preferencias
+        VStack(alignment: .leading, spacing: Espacio.e4) {
+            FilaAjuste("Entreno del día", detalle: "Un aviso con la sesión que toca, a la hora que elijas.") {
+                Interruptor(Binding(get: { p.avisoDiario }, set: { entorno.cambiarAvisoDiario($0) }))
+            }
+            if p.avisoDiario {
+                FilaAjuste("Hora") {
+                    HStack(spacing: Espacio.e3) {
+                        Button("−15'") { entorno.cambiarHoraAviso(minutos: p.minutoAviso - 15) }
+                            .buttonStyle(.secundario)
+                        Text(String(format: "%02d:%02d", p.minutoAviso / 60, p.minutoAviso % 60))
+                            .estilo(.dato).foregroundStyle(Paleta.texto)
+                        Button("+15'") { entorno.cambiarHoraAviso(minutos: p.minutoAviso + 15) }
+                            .buttonStyle(.secundario)
+                    }
+                }
+            }
+            FilaAjuste("Resumen de la semana", detalle: "El domingo a las 19:00: sesiones hechas, carga y forma.") {
+                Interruptor(Binding(get: { p.resumenSemanal }, set: { entorno.cambiarResumenSemanal($0) }))
+            }
+            if entorno.avisosDenegados {
+                Aviso("El sistema no deja avisar a SOMMET. Actívalo en Ajustes del sistema → Notificaciones → Sommet.")
             }
         }
     }
