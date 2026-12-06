@@ -8,9 +8,7 @@ import SwiftUI
 struct RodajeView: View {
     @Environment(Entorno.self) private var entorno
     @Environment(\.dismiss) private var cerrar
-    #if os(macOS)
-        @Environment(\.openWindow) private var abrirVentana
-    #else
+    #if os(iOS)
         @State private var pip = ImagenEnImagen()
     #endif
 
@@ -22,6 +20,8 @@ struct RodajeView: View {
                 IndicadorDispositivos()
                 #if os(iOS)
                     Button("Cerrar") { cerrar() }.buttonStyle(.secundario)
+                #else
+                    Button("Cerrar") { entorno.ventana = .app }.buttonStyle(.secundario)
                 #endif
             }
             if !entorno.hub.trainerAvailable {
@@ -52,8 +52,8 @@ struct RodajeView: View {
         HStack(spacing: Espacio.e3) {
             Text("Minimizar").estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
             #if os(macOS)
-                Button("Ventana flotante") { abrirVentana(id: VentanaMini.flotante) }.buttonStyle(.secundario)
-                Button("Barra fina") { abrirVentana(id: VentanaMini.barra) }.buttonStyle(.secundario)
+                Button("Ventana flotante") { entorno.ventana = .mini(.flotante) }.buttonStyle(.secundario)
+                Button("Barra fina") { entorno.ventana = .mini(.barra) }.buttonStyle(.secundario)
             #else
                 Button("Imagen en imagen") {
                     let entorno = entorno

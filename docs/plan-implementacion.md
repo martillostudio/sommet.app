@@ -79,7 +79,7 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 
 ### F2.7 Esqueleto de navegación
 - Mac: barra lateral con Hoy · Entrenar · Plan · Historial · Ajustes. iPad: barra lateral o pestañas según tamaño. iPhone: pestañas.
-- Modo rodaje como ventana/pantalla completa aparte (en Mac, su propia ventana).
+- Modo rodaje a pantalla completa (en Mac, dentro de la única ventana de la app; decisión del 6-dic).
 - Primera configuración (perfil, bici, emparejar dispositivos) mínima pero funcional.
 - Ajustes: dispositivos (de F2.3), perfil, bici, modo demo, tema (auto/día/noche), mapeo de botones.
 - Indicador global de dispositivos siempre visible (rodillo, mandos, banda con batería).

@@ -24,6 +24,10 @@ final class Entorno {
     private(set) var entrenoDeEjemplo: EntrenoDeEjemplo
     /// iPad/iPhone: el rodaje minimizado como barra fina encima de la app.
     var rodajeEnBarra = false
+    /// Mac: qué enseña la única ventana de la app (la app, el rodaje o el rodaje minimizado).
+    var ventana: ModoVentana = .app
+    /// La sección elegida en la barra lateral o las pestañas (se conserva al volver del rodaje).
+    var seccion: Seccion = .hoy
     /// Dónde se graban las muestras de cada sesión (un archivo por sesión).
     @ObservationIgnored let carpetaSesiones: URL
     /// Rutas GPX importadas (archivos en Application Support/Rutas).
