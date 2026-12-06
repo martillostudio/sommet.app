@@ -408,6 +408,39 @@ struct DeviceHubTests {
         #expect(hub.registroMandos.entradas.contains { $0.mando == nombre })
     }
 
+    @Test("El izquierdo del 6-dic: se calla a los 9,5 min; la segunda vez se reconecta antes")
+    func vigilantePreventivo() throws {
+        let left = UUID()
+        memory.save([RememberedDevice(id: left, name: "Zwift Click", kind: .controller)])
+        let hub = makeHub()
+        hub.start()
+        let l = try #require(provider.made[left])
+        /// Batería cada 5 s durante `segundos` y luego nada.
+        func habla(_ segundos: Double) {
+            var t = 0.0
+            while t < segundos {
+                l.send(.battery(percent: 80))
+                clock.advance(by: 5)
+                t += 5
+            }
+        }
+        l.comeUp()
+        habla(570)
+        #expect(l.disconnectCalls == 0)
+        clock.advance(by: 14)  // primera vez: hace falta el silencio
+        #expect(l.disconnectCalls == 1)
+        l.send(.disconnected(error: nil))
+        clock.advance(by: 1)
+        l.comeUp()
+
+        habla(530)  // la última batería fue a los 565 s: vida 565, se reconecta a los 535
+        #expect(l.disconnectCalls == 1)
+        habla(10)  // a 30 s de callarse, sin pulsar: se reconecta antes
+        #expect(l.disconnectCalls == 2)
+        let sucesos = hub.registroMandos.entradas.map(\.suceso)
+        #expect(sucesos.contains { if case .reconexionPreventiva = $0 { true } else { false } })
+    }
+
     @Test("Un mando que manda batería y se calla se reconecta en silencio y se mide lo que tarda")
     func vigilante() throws {
         let left = UUID()
@@ -419,9 +452,9 @@ struct DeviceHubTests {
         l.send(.battery(percent: 80))
         l.send(.battery(percent: 80))  // la manda cada ~5 s: con dos ya se sabe que es periódica
 
-        clock.advance(by: 19)
+        clock.advance(by: 11)
         #expect(l.disconnectCalls == 0)
-        clock.advance(by: 6)  // el vigilante mira cada 5 s
+        clock.advance(by: 3)  // más de 12 s callado; el vigilante mira cada 2 s
         #expect(l.disconnectCalls == 1)
         // Sigue queriéndolo: al desconectarse, se reconecta solo.
         l.send(.disconnected(error: nil))
