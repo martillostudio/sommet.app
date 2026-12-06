@@ -36,9 +36,10 @@ struct Raiz: View {
     @Environment(Entorno.self) private var entorno
 
     var body: some View {
-        contenido
         #if os(macOS)
-            .background(ControlVentana(modo: entorno.ventana))
+            contenido.background(ControlVentana(modo: entorno.ventana))
+        #else
+            contenido
         #endif
     }
 

@@ -43,7 +43,7 @@ struct NavegacionView: View {
     }
 
     private var seccion: Binding<Seccion> {
-        Binding { entorno.seccion } set: { entorno.seccion = $0 }
+        Binding(get: { entorno.seccion }, set: { entorno.seccion = $0 })
     }
 
     private var dividida: some View {
