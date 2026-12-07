@@ -22,6 +22,8 @@ public struct Ruta: Equatable, Sendable {
     }
 
     public var nombre: String
+    /// La descripción del track o la ruta (en los puertos precargados, la vertiente).
+    public var descripcion: String?
     public let puntos: [Punto]
     /// Distancia por el camino hasta cada punto, en metros.
     public let distancias: [Double]
@@ -54,6 +56,7 @@ public struct Ruta: Equatable, Sendable {
         guard puntos.count >= 2 else { throw Error.sinPuntos }
         let nombreArchivo = nombreArchivo.map { ($0 as NSString).deletingPathExtension }
         self.nombre = lector.nombre.flatMap { $0.isEmpty ? nil : $0 } ?? nombreArchivo ?? "Ruta"
+        self.descripcion = lector.descripcion.flatMap { $0.isEmpty ? nil : $0 }
         self.puntos = puntos
 
         var d: [Double] = [0]
@@ -141,10 +144,11 @@ public struct Ruta: Equatable, Sendable {
     }
 }
 
-/// Lee los puntos (`trkpt` o `rtept`) con altitud y el primer nombre de track o ruta.
+/// Lee los puntos (`trkpt` o `rtept`) con altitud y el primer nombre y descripción de track o ruta.
 private final class LectorGPX: NSObject, XMLParserDelegate {
     var puntos: [Ruta.Punto] = []
     var nombre: String?
+    var descripcion: String?
     private var actual: (lat: Double, lon: Double)?
     private var texto = ""
     private var altitud: Double?
@@ -177,6 +181,10 @@ private final class LectorGPX: NSObject, XMLParserDelegate {
         case "name":
             if dentroDeTrackORuta, actual == nil, nombre == nil {
                 nombre = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        case "desc":
+            if dentroDeTrackORuta, actual == nil, descripcion == nil {
+                descripcion = texto.trimmingCharacters(in: .whitespacesAndNewlines)
             }
         case "trkpt", "rtept":
             if let p = actual, let e = altitud {
