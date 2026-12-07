@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import SommetKit
@@ -33,6 +34,24 @@ struct TrazaEntreno {
             if let o = paso.objetivo { objetivos.append(o) }
             sonidos += paso.sonidos.map { (t, $0) }
         }
+    }
+}
+
+@Suite("Muestras con posición")
+struct MuestraPosicionTests {
+    @Test("La posición se guarda y se lee; un archivo viejo sin ella se lee igual")
+    func codable() throws {
+        var m = Muestra(segundo: 1, reloj: 1, potencia: 200, distancia: 10)
+        m.latitud = 43.123456789
+        m.longitud = -5.987654321
+        m.altitud = 812.345
+        let otra = try JSONDecoder().decode(Muestra.self, from: JSONEncoder().encode(m))
+        #expect(abs((otra.latitud ?? 0) - 43.123456789) < 1e-7)
+        #expect(abs((otra.longitud ?? 0) - -5.987654321) < 1e-7)
+        #expect(abs((otra.altitud ?? 0) - 812.3) < 0.051)
+        let vieja = try JSONDecoder().decode(Muestra.self, from: Data(#"{"s":1,"r":1,"d":10,"p":200}"#.utf8))
+        #expect(vieja.latitud == nil)
+        #expect(vieja.potencia == 200)
     }
 }
 

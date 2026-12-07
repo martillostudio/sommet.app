@@ -75,6 +75,28 @@ struct CodificadorFITTests {
         #expect(r[0].campos[6] == 10_000)  // velocidad en mm/s
     }
 
+    @Test("Con posición (rutas en SIM): latitud y longitud en semicírculos y altitud, para el mapa")
+    func posicion() throws {
+        var m = Array(muestras.prefix(3))
+        m[1].latitud = 43.2307
+        m[1].longitud = -5.882
+        m[1].altitud = 317.4
+        let resumen = ResumenSesion(muestras: m, ftp: 200, fcMax: nil, limitesZonasPotencia: [], limitesZonasPulso: [])
+        let lector = try LectorFIT(CodificadorFIT.codificar(cabecera: cabecera, muestras: m, resumen: resumen))
+        #expect(lector.de(18).first?.campos[6] == 58)  // actividad virtual
+        #expect(lector.de(19).first?.campos[39] == 58)
+        let r = lector.de(20)
+        #expect(r.count == 3)
+        #expect(r[0].campos[0] == nil)  // sin posición, sin campos de posición
+        let semicirculos = 2_147_483_648.0 / 180
+        let lat = Double(Int32(truncatingIfNeeded: try #require(r[1].campos[0]))) / semicirculos
+        let lon = Double(Int32(truncatingIfNeeded: try #require(r[1].campos[1]))) / semicirculos
+        #expect(abs(lat - 43.2307) < 1e-6)
+        #expect(abs(lon - -5.882) < 1e-6)
+        #expect(r[1].campos[2] == UInt64(((317.4 + 500) * 5).rounded()))  // altitud: escala 5, desfase 500
+        #expect(r[2].campos[0] == nil)
+    }
+
     @Test("La pausa sale como parada y vuelta del cronómetro")
     func pausa() throws {
         let e = try archivo().de(21)

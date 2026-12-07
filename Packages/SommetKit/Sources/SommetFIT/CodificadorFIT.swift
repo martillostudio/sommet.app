@@ -42,6 +42,7 @@ public enum CodificadorFIT {
         case enumerado = 0x00
         case uint8 = 0x02
         case uint16 = 0x84
+        case sint32 = 0x85
         case uint32 = 0x86
         case uint32z = 0x8C
 
@@ -49,7 +50,7 @@ public enum CodificadorFIT {
             switch self {
             case .enumerado, .uint8: 1
             case .uint16: 2
-            case .uint32, .uint32z: 4
+            case .sint32, .uint32, .uint32z: 4
             }
         }
 
@@ -58,12 +59,17 @@ public enum CodificadorFIT {
             switch self {
             case .enumerado, .uint8: 0xFF
             case .uint16: 0xFFFF
+            case .sint32: 0x7FFF_FFFF
             case .uint32: 0xFFFF_FFFF
             case .uint32z: 0
             }
         }
 
-        var maximo: UInt64 { invalido == 0 ? 0xFFFF_FFFE : invalido - 1 }
+        /// Con signo, el valor ya va en complemento a dos: no se recorta.
+        var maximo: UInt64 {
+            if self == .sint32 { return 0xFFFF_FFFF }
+            return invalido == 0 ? 0xFFFF_FFFE : invalido - 1
+        }
     }
 
     struct Campo {
@@ -123,6 +129,8 @@ public enum CodificadorFIT {
         let duracionReloj = muestras.last.map { $0.reloj + 1 } ?? 0
         let fin = inicio &+ UInt32(duracionReloj.rounded())
         func hora(_ m: Muestra) -> UInt32 { inicio &+ UInt32(max(0, m.reloj.rounded())) }
+        // Subdeporte: interior (6) o, si se rodó una ruta con posición, actividad virtual (58).
+        let subdeporte: UInt64 = muestras.contains { $0.latitud != nil } ? 58 : 6
 
         // file_id: actividad, fabricante «development» (255); la serie sale del id (siempre igual).
         let serie = cabecera.id.uuid
@@ -145,16 +153,22 @@ public enum CodificadorFIT {
                 w.escribir(local: 1, global: 21, evento(hora(a), tipo: 4))
                 w.escribir(local: 1, global: 21, evento(hora(m), tipo: 0))
             }
-            w.escribir(
-                local: 2, global: 20,
-                [
-                    Campo(253, .uint32, UInt64(hora(m))),
-                    Campo(7, .uint16, entero(m.potencia)),
-                    Campo(4, .uint8, entero(m.cadencia)),
-                    Campo(3, .uint8, entero(m.pulso).flatMap { $0 > 0 ? $0 : nil }),
-                    Campo(5, .uint32, decimal(m.distancia * 100)),
-                    Campo(6, .uint16, decimal(m.velocidad.map { $0 / 3.6 * 1000 })),
-                ])
+            var campos = [
+                Campo(253, .uint32, UInt64(hora(m))),
+                Campo(7, .uint16, entero(m.potencia)),
+                Campo(4, .uint8, entero(m.cadencia)),
+                Campo(3, .uint8, entero(m.pulso).flatMap { $0 > 0 ? $0 : nil }),
+                Campo(5, .uint32, decimal(m.distancia * 100)),
+                Campo(6, .uint16, decimal(m.velocidad.map { $0 / 3.6 * 1000 })),
+            ]
+            // Rutas en SIM: posición (semicírculos) y altitud (escala 5, desfase 500 m), para el mapa.
+            if let lat = m.latitud, let lon = m.longitud {
+                campos += [
+                    Campo(0, .sint32, semicirculos(lat)), Campo(1, .sint32, semicirculos(lon)),
+                    Campo(2, .uint16, decimal(m.altitud.map { ($0 + 500) * 5 })),
+                ]
+            }
+            w.escribir(local: 2, global: 20, campos)
             anterior = m
         }
 
@@ -179,7 +193,8 @@ public enum CodificadorFIT {
                     Campo(9, .uint32, decimal((r.distancia - distanciaInicial) * 100)),
                     Campo(15, .uint8, entero(r.pulsoMedio)), Campo(16, .uint8, entero(r.pulsoMaximo)),
                     Campo(17, .uint8, entero(r.cadenciaMedia)), Campo(19, .uint16, entero(r.potenciaMedia)),
-                    Campo(20, .uint16, entero(r.potenciaMaxima)), Campo(25, .enumerado, 2), Campo(39, .enumerado, 6),
+                    Campo(20, .uint16, entero(r.potenciaMaxima)), Campo(25, .enumerado, 2),
+                    Campo(39, .enumerado, subdeporte),
                 ])
         }
 
@@ -191,7 +206,7 @@ public enum CodificadorFIT {
             local: 4, global: 18,
             [
                 Campo(253, .uint32, UInt64(fin)), Campo(0, .enumerado, 8), Campo(1, .enumerado, 1),
-                Campo(2, .uint32, UInt64(inicio)), Campo(5, .enumerado, 2), Campo(6, .enumerado, 6),
+                Campo(2, .uint32, UInt64(inicio)), Campo(5, .enumerado, 2), Campo(6, .enumerado, subdeporte),
                 Campo(7, .uint32, total), Campo(8, .uint32, cronometro),
                 Campo(9, .uint32, decimal(resumen.distancia * 100)),
                 Campo(11, .uint16, decimal(resumen.kilojulios)),
@@ -234,6 +249,12 @@ public enum CodificadorFIT {
     /// Evento del cronómetro: tipo 0 = arranca, 4 = para del todo.
     private static func evento(_ t: UInt32, tipo: UInt64) -> [Campo] {
         [Campo(253, .uint32, UInt64(t)), Campo(0, .enumerado, 0), Campo(1, .enumerado, tipo)]
+    }
+
+    /// Grados a semicírculos (2³¹ = 180°), en complemento a dos.
+    private static func semicirculos(_ grados: Double) -> UInt64 {
+        let s = Int32(clamping: Int64((grados * 2_147_483_648 / 180).rounded()))
+        return UInt64(UInt32(bitPattern: s))
     }
 
     private static func entero(_ v: Int?) -> UInt64? {

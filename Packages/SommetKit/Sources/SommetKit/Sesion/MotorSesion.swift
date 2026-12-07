@@ -19,6 +19,10 @@ public struct Muestra: Codable, Equatable, Sendable {
     public var marcha: Int?
     /// Objetivo de potencia (ERG), en vatios.
     public var objetivo: Int?
+    /// Dónde se va en la ruta (rutas y puertos en SIM), en grados, y su altitud en metros: el mapa del `.fit`.
+    public var latitud: Double?
+    public var longitud: Double?
+    public var altitud: Double?
 
     public init(
         segundo: Int, reloj: Double, potencia: Int? = nil, cadencia: Int? = nil, velocidad: Double? = nil,
@@ -48,6 +52,9 @@ public struct Muestra: Codable, Equatable, Sendable {
         case pendiente = "g"
         case marcha = "m"
         case objetivo = "o"
+        case latitud = "la"
+        case longitud = "lo"
+        case altitud = "al"
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -62,6 +69,10 @@ public struct Muestra: Codable, Equatable, Sendable {
         try c.encodeIfPresent(pendiente.map { Self.recortar($0, 100) }, forKey: .pendiente)
         try c.encodeIfPresent(marcha, forKey: .marcha)
         try c.encodeIfPresent(objetivo, forKey: .objetivo)
+        // 7 decimales de grado ≈ 1 cm.
+        try c.encodeIfPresent(latitud.map { Self.recortar($0, 10_000_000) }, forKey: .latitud)
+        try c.encodeIfPresent(longitud.map { Self.recortar($0, 10_000_000) }, forKey: .longitud)
+        try c.encodeIfPresent(altitud.map { Self.recortar($0, 10) }, forKey: .altitud)
     }
 
     private static func recortar(_ x: Double, _ escala: Double) -> Double {

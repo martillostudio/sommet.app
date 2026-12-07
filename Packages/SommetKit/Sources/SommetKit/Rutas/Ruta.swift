@@ -86,6 +86,25 @@ public struct Ruta: Equatable, Sendable {
         Self.interpolar(x: metros, xs: rejilla, ys: pendientes)
     }
 
+    /// Dónde se está a `metros` del inicio, por el camino (el extremo fuera de la ruta).
+    public func posicion(en metros: Double) -> (latitud: Double, longitud: Double) {
+        guard let ultimo = puntos.last else { return (0, 0) }
+        guard metros > 0 else { return (puntos[0].latitud, puntos[0].longitud) }
+        guard metros < distancia else { return (ultimo.latitud, ultimo.longitud) }
+        // Búsqueda binaria del tramo [i, i + 1] que contiene `metros`.
+        var bajo = 0
+        var alto = distancias.count - 1
+        while alto - bajo > 1 {
+            let medio = (bajo + alto) / 2
+            if distancias[medio] <= metros { bajo = medio } else { alto = medio }
+        }
+        let largo = distancias[alto] - distancias[bajo]
+        let f = largo > 0 ? (metros - distancias[bajo]) / largo : 0
+        let a = puntos[bajo]
+        let b = puntos[alto]
+        return (a.latitud + (b.latitud - a.latitud) * f, a.longitud + (b.longitud - a.longitud) * f)
+    }
+
     /// Altitud suavizada a `metros` del inicio.
     public func altitud(en metros: Double) -> Double {
         Self.interpolar(x: metros, xs: rejilla, ys: altitudes)
