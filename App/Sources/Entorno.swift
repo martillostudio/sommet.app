@@ -132,6 +132,61 @@ final class Entorno {
     func elegirSemanaDelPlan(_ semana: Int) {
         let n = min(max(semana, 1), TrainingPlan.winter.weeks.count)
         preferencias.inicioPlan = TrainingPlan.start(forWeek: n, on: .now)
+        publicarPlanSiCambia()
+    }
+
+    /// Último resultado de mandar el plan al calendario de intervals.icu (para Ajustes).
+    private(set) var estadoPlanCalendario: String?
+
+    private static func mensajePlan(_ error: ErrorSubida) -> String {
+        switch error {
+        case .sinRed, .servidor:
+            "No se pudo mandar el plan a intervals.icu ahora. Se reintenta solo en unas horas."
+        case .claveIncorrecta:
+            "intervals.icu no acepta la clave. Cópiala de nuevo aquí arriba."
+        case .rechazada(let codigo, let texto):
+            "intervals.icu no acepta el plan (\(codigo)): \(texto.prefix(120))"
+        case .noConectado:
+            "Conecta intervals.icu para mandar el plan."
+        }
+    }
+
+    /// Activa o desactiva mandar el plan al calendario de intervals.icu.
+    func cambiarPlanAlCalendario(_ activo: Bool) {
+        preferencias.planAlCalendario = activo
+        preferencias.firmaPlanCalendario = nil
+        estadoPlanCalendario = nil
+        publicarPlanSiCambia()
+    }
+
+    /// Manda los próximos 7 días del plan a intervals.icu si está activado y han cambiado desde la
+    /// última vez (cambian al entrar sesiones nuevas en la ventana). Se llama al abrir, cada 6 horas y al
+    /// cambiar el plan.
+    func publicarPlanSiCambia() {
+        guard preferencias.planAlCalendario, !esTemporal, let inicio = preferencias.inicioPlan,
+            let clave = Llavero.leer(cuenta: Self.cuentaIntervals), !clave.isEmpty
+        else { return }
+        let plan = TrainingPlan.winter
+        let eventos = plan.eventos(inicio: inicio, movidas: preferencias.sesionesMovidas, desde: reloj.date)
+        let firma = EventoPlan.firma(eventos)
+        guard firma != preferencias.firmaPlanCalendario else { return }
+        let desde = reloj.date
+        let log = self.log
+        Task { [weak self] in
+            do {
+                let n = try await ConectorIntervals(clave: clave).publicarPlan(eventos, planID: plan.id, desde: desde)
+                self?.preferencias.firmaPlanCalendario = firma
+                self?.estadoPlanCalendario =
+                    n == 0
+                    ? "Sin sesiones en los próximos 7 días." : "Próximos 7 días en intervals.icu: \(n) sesiones."
+                log.notice("Plan en intervals.icu: \(n) sesiones")
+            } catch let error as ErrorSubida {
+                self?.estadoPlanCalendario = Self.mensajePlan(error)
+                log.error("No se pudo mandar el plan: \(String(describing: error), privacy: .public)")
+            } catch {
+                log.error("No se pudo mandar el plan: \(String(describing: error), privacy: .public)")
+            }
+        }
     }
 
     // MARK: Rodaje
@@ -351,6 +406,7 @@ final class Entorno {
                 log.error("No se pudieron traer las salidas: \(String(describing: error), privacy: .public)")
             }
         }
+        publicarPlanSiCambia()
         ticSalidas = reloj.schedule(after: 6 * 3600) { [weak self] in
             self?.sincronizarSalidasYProgramar(clave: clave)
         }

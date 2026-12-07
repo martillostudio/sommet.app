@@ -48,6 +48,19 @@ struct PreferenciasTests {
         #expect(Preferencias(defaults: d).modoLibre == .zonaPulso(3))
     }
 
+    @Test("Plan al calendario de intervals.icu: apagado por defecto; se guarda con su firma")
+    func planAlCalendario() {
+        let d = defaults()
+        let p = Preferencias(defaults: d)
+        #expect(p.planAlCalendario == false)
+        #expect(p.firmaPlanCalendario == nil)
+        p.planAlCalendario = true
+        p.firmaPlanCalendario = "a@1"
+        let otra = Preferencias(defaults: d)
+        #expect(otra.planAlCalendario)
+        #expect(otra.firmaPlanCalendario == "a@1")
+    }
+
     @Test("El inicio del plan y las sesiones movidas se guardan")
     func plan() {
         let d = defaults()

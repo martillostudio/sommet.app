@@ -126,6 +126,89 @@ public struct ConectorIntervals: ConectorSubida {
         }
     }
 
+    // MARK: Plan en el calendario (F4.5)
+
+    /// Pone en el calendario de intervals.icu las sesiones del plan de `dias` días desde `desde` (y de
+    /// ahí, con «Upload planned workouts» activado allí, en Garmin Connect y el Edge). Antes borra, en
+    /// esos días, los entrenos que puso SOMMET o `taylor-zwift` para el mismo plan (nada más), así que
+    /// se puede repetir sin duplicar. Devuelve cuántas sesiones creó.
+    @discardableResult
+    public func publicarPlan(
+        _ eventos: [EventoPlan], planID: String, desde: Date, dias: Int = 7, calendario: Calendar = .current
+    ) async throws -> Int {
+        guard disponibilidad == .listo else { throw ErrorSubida.noConectado }
+        let dia = Date.ISO8601FormatStyle(dateSeparator: .dash, timeZone: calendario.timeZone).year().month().day()
+        let primero = calendario.startOfDay(for: desde)
+        let ultimo = calendario.date(byAdding: .day, value: max(dias - 1, 0), to: primero) ?? primero
+
+        // 1. Los entrenos planificados de esos días.
+        var componentes = URLComponents()
+        componentes.scheme = "https"
+        componentes.host = "intervals.icu"
+        componentes.path = "/api/v1/athlete/\(atleta)/events"
+        componentes.queryItems = [
+            URLQueryItem(name: "oldest", value: primero.formatted(dia)),
+            URLQueryItem(name: "newest", value: ultimo.formatted(dia)),
+            URLQueryItem(name: "category", value: "WORKOUT"),
+        ]
+        var lista = URLRequest(url: componentes.url ?? URL(fileURLWithPath: "/"))
+        lista.setValue(autorizacion, forHTTPHeaderField: "Authorization")
+        let prefijos = [TrainingPlan.prefijoSommet, TrainingPlan.prefijoTaylor].map { "\($0)\(planID)-" }
+        let existentes = ((try? JSONSerialization.jsonObject(with: try await enviar(lista))) as? [[String: Any]]) ?? []
+        let viejos = existentes.filter { e in
+            guard let externo = e["external_id"] as? String else { return false }
+            return prefijos.contains { externo.hasPrefix($0) }
+        }.compactMap { $0["id"] }
+
+        // 2. Borrar los del plan.
+        if !viejos.isEmpty {
+            var borrar = peticionJSON("events/bulk-delete", metodo: "PUT")
+            borrar.httpBody = try JSONSerialization.data(withJSONObject: viejos.map { ["id": $0] })
+            _ = try await enviar(borrar)
+        }
+
+        // 3. Crear los nuevos.
+        guard !eventos.isEmpty else { return 0 }
+        let hora = DateFormatter()
+        hora.locale = Locale(identifier: "en_US_POSIX")
+        hora.timeZone = calendario.timeZone
+        hora.dateFormat = "yyyy-MM-dd'T'00:00:00"
+        let cuerpo: [[String: Any]] = eventos.map { e in
+            var o: [String: Any] = [
+                "category": "WORKOUT",
+                "start_date_local": hora.string(from: e.fecha),
+                "type": e.workout == nil ? "Ride" : "VirtualRide",
+                "indoor": e.workout != nil,
+                "name": e.nombre,
+                "description": e.descripcion,
+                "external_id": e.idExterno,
+                "moving_time": e.segundos,
+            ]
+            if let carga = e.carga { o["icu_training_load"] = carga }
+            if let w = e.workout {
+                o["file_contents"] = String(decoding: ZwoEncoder.encode(w, description: e.descripcion), as: UTF8.self)
+                o["filename"] = "\(w.id).zwo"
+            }
+            return o
+        }
+        var crear = peticionJSON("events/bulk", metodo: "POST")
+        crear.httpBody = try JSONSerialization.data(withJSONObject: cuerpo)
+        let respuesta = try await enviar(crear)
+        return ((try? JSONSerialization.jsonObject(with: respuesta)) as? [Any])?.count ?? eventos.count
+    }
+
+    private func peticionJSON(_ ruta: String, metodo: String) -> URLRequest {
+        var componentes = URLComponents()
+        componentes.scheme = "https"
+        componentes.host = "intervals.icu"
+        componentes.path = "/api/v1/athlete/\(atleta)/\(ruta)"
+        var p = URLRequest(url: componentes.url ?? URL(fileURLWithPath: "/"))
+        p.httpMethod = metodo
+        p.setValue(autorizacion, forHTTPHeaderField: "Authorization")
+        p.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        return p
+    }
+
     private var autorizacion: String {
         "Basic " + Data("API_KEY:\(clave ?? "")".utf8).base64EncodedString()
     }

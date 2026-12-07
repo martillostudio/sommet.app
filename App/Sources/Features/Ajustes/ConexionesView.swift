@@ -44,6 +44,25 @@ struct ConexionesView: View {
                         .disabled(clave.trimmingCharacters(in: .whitespaces).isEmpty || comprobando)
                 }
                 if let mensaje { Aviso(mensaje) }
+                if entorno.intervalsConectado {
+                    FilaAjuste(
+                        "Plan al calendario",
+                        detalle:
+                            "Pone los entrenos de los próximos 7 días en tu calendario de intervals.icu, con su .zwo, y los actualiza si cambian. Con «Upload planned workouts» activado allí, llegan a Garmin Connect y al Edge. Sustituye los que mandaba taylor-zwift para esos días."
+                    ) {
+                        Interruptor(
+                            Binding(
+                                get: { entorno.preferencias.planAlCalendario },
+                                set: { entorno.cambiarPlanAlCalendario($0) }))
+                    }
+                    if entorno.preferencias.planAlCalendario {
+                        if entorno.preferencias.inicioPlan == nil {
+                            Aviso("Elige en Plan en qué semana estás para saber qué mandar.")
+                        } else if let estado = entorno.estadoPlanCalendario {
+                            Text(estado).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                        }
+                    }
+                }
             }
 
             ForEach([ConectorDesactivado.strava, ConectorDesactivado.garmin], id: \.conector) { c in

@@ -71,6 +71,7 @@ struct CopiaSeguridadView: View {
             if entorno.preferencias.inicioPlan == nil, let inicio = r.plan.inicio {
                 entorno.preferencias.inicioPlan = inicio
                 entorno.preferencias.sesionesMovidas = r.plan.movidas
+                entorno.publicarPlanSiCambia()
             }
             entorno.actualizarForma()
             mensaje =

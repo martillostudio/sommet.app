@@ -240,7 +240,8 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F4.1 Zonas y test de FTP | ⏳ | Adelantado. Zonas en Ajustes y propuesta de FTP al terminar un test, con tests. Falta un test real hecho en la app. |
 | F4.2 Carga y forma | ⏳ | Adelantado. CTL/ATL/TSB idénticos a intervals.icu con `make comparar-taylor`; salidas exteriores de intervals.icu y forma en Hoy, con tests. Falta abrir la app con tu clave y ver que Hoy da lo mismo que intervals.icu. |
 | F4.3 Motor de plan | ✅ | Adelantado. Generador de semanas por bloques y 6 reglas como datos, con tests en tabla. Sin conectar a Hoy y Plan (F4.4). |
-| F4.4 – F4.5 | ☐ | F4.4 espera a decidir cuándo pasar del plan de invierno al motor; F4.5 necesita el Edge. |
+| F4.4 Hoy y Plan con el motor | ☐ | Espera a decidir cuándo pasar del plan de invierno al motor. |
+| F4.5 Plan al Garmin Edge | ⏳ | Los próximos 7 días del plan de invierno van al calendario de intervals.icu (con su .zwo) al abrir, cada 6 h y al cambiar el plan, sustituyendo los de SOMMET o taylor-zwift de esos días; interruptor en Ajustes → Subir sesiones; con tests contra servidor simulado. Falta ver el entreno del día en el Edge (🚲). |
 | F4.6 Avisos | ⏳ | Aviso diario y resumen del domingo, con tests. Falta activarlos en Ajustes y ver llegar uno. |
 | F5.1 Rutas GPX | ⏳ | Importar, suavizar, pendiente por distancia y perfil; se ruedan en SIM (rutas y puertos) con la distancia de la bici virtual y «ESTÁS AQUÍ» en el perfil, con tests. Falta probarlo en el rodillo (🚲). |
 | F5.5 Exportación completa | ⏳ | Exportar e importar una carpeta con todo (JSON, muestras y .fit), con tests de ida y vuelta. Falta probarlo a mano en el Mac. |
