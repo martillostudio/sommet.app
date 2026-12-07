@@ -32,6 +32,7 @@ enum CapturaPantallas {
         if entorno.rutas.todas().isEmpty {
             _ = try? entorno.rutas.importar(Data(gpx.utf8), nombreArchivo: "ejemplo.gpx")
         }
+        sesionesDeEjemplo(entorno)
         Task { @MainActor in
             entorno.entrenoDeEjemplo.empezar()
             try? await Task.sleep(for: .seconds(3))
@@ -87,6 +88,59 @@ enum CapturaPantallas {
             log.notice("Capturas guardadas en \(url.path, privacy: .public)")
             exit(0)
         }
+    }
+
+    /// Sin sesiones (sin la carpeta de taylor-zwift), unas de ejemplo para que Historial enseñe algo: Z2 y
+    /// tempo en las últimas 8 semanas, con un cambio de FTP y el pulso bajando poco a poco en el mismo Z2.
+    private static func sesionesDeEjemplo(_ entorno: Entorno) {
+        let contexto = entorno.contenedor.mainContext
+        let repositorio = RepositorioSesiones(context: contexto)
+        guard (try? repositorio.ultimas(1).isEmpty) == true else { return }
+        let fcMax = 185
+        let pulso = [0.60, 0.70, 0.80, 0.90]
+        let potencia = [0.55, 0.75, 0.90, 1.05, 1.20, 1.50]
+        for semana in 0..<8 {
+            for (dia, nombre) in [(1, "Z2 60'"), (4, "Tempo 3×10'")] {
+                let diasAtras = (7 - semana) * 7 + (6 - dia)
+                guard let inicio = Calendar.current.date(byAdding: .day, value: -diasAtras, to: .now) else { continue }
+                let ftp = semana < 4 ? 180 : 188
+                let esTempo = nombre.hasPrefix("Tempo")
+                var muestras: [Muestra] = []
+                var distancia = 0.0
+                for t in 0..<3600 {
+                    let enBloque = esTempo && t >= 900 && (t - 900) % 1200 < 600 && t < 900 + 3 * 1200
+                    let base = Double(ftp) * (enBloque ? 0.85 : 0.65)
+                    let w = base + 12 * sin(Double(t) / 37) + (t < 300 ? -40 : 0)
+                    // El mismo esfuerzo cuesta un poco menos de pulso cada semana.
+                    let fc = 92 + (w / Double(ftp)) * 70 + Double(t) / 400 - Double(semana) * 1.2
+                    let v = 7.5 + w / 120
+                    distancia += v
+                    muestras.append(
+                        Muestra(
+                            segundo: t, reloj: Double(t), potencia: Int(w), cadencia: Int(88 + 4 * sin(Double(t) / 53)),
+                            velocidad: v * 3.6, distancia: distancia, pulso: Int(fc)))
+                }
+                let cabecera = CabeceraSesion(id: UUID(), inicio: inicio, nombre: nombre, workoutID: nil, ftp: ftp)
+                guard let grabador = try? GrabadorSesion(carpeta: entorno.carpetaSesiones, cabecera: cabecera) else {
+                    continue
+                }
+                try? grabador.anadir(muestras, en: 3600)
+                try? grabador.terminar(en: inicio.addingTimeInterval(3600))
+                let resumen = ResumenSesion(
+                    muestras: muestras, ftp: ftp, fcMax: fcMax, limitesZonasPotencia: potencia, limitesZonasPulso: pulso
+                )
+                _ = try? repositorio.guardarTerminada(
+                    nombre: nombre, inicio: inicio, resumen: resumen, ftp: ftp,
+                    archivo: "\(cabecera.id.uuidString).\(GrabadorSesion.extensionArchivo)", comoVenias: nil,
+                    esfuerzo: nil, notas: "")
+            }
+        }
+        if let perfil = try? RepositorioPerfil(context: contexto).perfil() {
+            perfil.ftp = 188
+            perfil.fcMax = perfil.fcMax ?? fcMax
+            try? RepositorioPerfil(context: contexto).guardar()
+        }
+        entorno.actualizarForma()
     }
 
     private static func capturar(_ nombre: String, _ vista: AnyView, ancho: CGFloat?, en url: URL, entorno: Entorno) {
