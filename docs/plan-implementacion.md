@@ -235,7 +235,8 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F3.6 Modo rodaje | ⏳ | Sesión de entreno, pantalla, mandos, sonidos, vistas minimizadas reales y motor de avisos (potencia, cadencia por tramo, pulso). Deriva de pulso, banda sin pulso, silenciar 10 min (acción asignable y botón) y tiempo fuera de zona en el resumen, con tests. Falta «mantener Y» para silenciar y rodar con los mandos sin tocar la pantalla (hardware). |
 | Plan de invierno (adelanto de F4.4) | ⏳ | Plan de 16 semanas de `taylor-zwift` en Hoy y Plan; `make traer-taylor` trae la clave de intervals.icu y la semana. Falta el primer entreno real del plan. |
 | F3.8 Antes y después | ✅ | «¿Cómo vienes?», resumen, perfil hecho, esfuerzo, notas, guardar (con test) y Historial. |
-| F3.3, F3.7 | ☐ | Marchas virtuales y rodaje libre en SIM: necesitan el rodillo. |
+| F3.3 Física y marchas | ⏳ | Modelo físico, marchas virtuales y las dos estrategias de F3.3a (pendiente equivalente y vatios virtuales), elegibles en Ajustes, con tests. +/− cambian de marcha sin vatios fijos. Falta rodar con las dos, elegir una y confirmar el piñón del rodillo. |
+| F3.7 Rodaje libre | ☐ | El rodaje libre ya va en SIM llano con marchas; faltan los modos pendiente fija, vatios fijos y «mantener zona». |
 | F4.1 Zonas y test de FTP | ⏳ | Adelantado. Zonas en Ajustes y propuesta de FTP al terminar un test, con tests. Falta un test real hecho en la app. |
 | F4.2 Carga y forma | ⏳ | Adelantado. CTL/ATL/TSB idénticos a intervals.icu con `make comparar-taylor`; salidas exteriores de intervals.icu y forma en Hoy, con tests. Falta abrir la app con tu clave y ver que Hoy da lo mismo que intervals.icu. |
 | F4.3 Motor de plan | ✅ | Adelantado. Generador de semanas por bloques y 6 reglas como datos, con tests en tabla. Sin conectar a Hoy y Plan (F4.4). |

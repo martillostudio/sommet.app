@@ -4,6 +4,8 @@ public enum ObjetivoRodillo: Equatable, Sendable {
     case vatios(Int)
     /// Modo SIM en llano (tramos libres, rodaje libre, fin del entreno).
     case llano
+    /// Modo SIM con estos parámetros (marchas virtuales).
+    case simulacion(SimulationParameters)
 }
 
 /// Sonidos del rodaje (desactivables en Ajustes).
@@ -39,6 +41,18 @@ public struct SesionEntreno: Sendable {
     public let fcMax: Int?
     /// Límites de las zonas de pulso del perfil (fracción de la FC máxima).
     public let limitesPulso: [Double]
+    /// Marchas virtuales: mandan cuando no hay vatios fijos (rodaje libre, tramos libres). `nil` sin bici.
+    public private(set) var marchas: MarchasVirtuales?
+    /// Cómo se traducen las marchas al rodillo. `nil` = sin marchas (SIM en llano).
+    public let fisica: FisicaRodaje?
+    /// Pendiente por la que se rueda con marchas, en %.
+    public var pendiente: Double = 0
+    private var ultimaCadencia: Double?
+    private var ultimaVelocidad: Double?
+    /// Cuándo se mandó el último SIM de las marchas y con qué marcha (para no mandar más de uno por segundo).
+    private var ultimoSIM: (instante: Double, marcha: Int?)?
+    /// Separación mínima entre dos SIM seguidos de las marchas, si no se cambia de marcha.
+    public static let segundosEntreSIM: Double = 1
     private var saltado: Double = 0
     private var ultimoObjetivo: ObjetivoRodillo?
     private var tiempoAnterior: Double = 0
@@ -46,8 +60,11 @@ public struct SesionEntreno: Sendable {
 
     public init(
         workout: Workout?, ftp: Int, fcMax: Int? = nil, limitesPulso: [Double] = [0.60, 0.70, 0.80, 0.90],
-        ajustes: MotorSesion.Ajustes = MotorSesion.Ajustes()
+        ajustes: MotorSesion.Ajustes = MotorSesion.Ajustes(), marchas: MarchasVirtuales? = nil,
+        fisica: FisicaRodaje? = nil
     ) {
+        self.marchas = fisica == nil ? nil : marchas
+        self.fisica = marchas == nil ? nil : fisica
         self.workout = workout
         motor = MotorSesion(ajustes: ajustes)
         avisos = MotorAvisos(fcMax: fcMax)
@@ -78,9 +95,18 @@ public struct SesionEntreno: Sendable {
         workout.map { tiempoEntreno >= Double($0.durationSeconds) } ?? false
     }
 
-    /// Objetivo que toca ahora.
+    /// Objetivo que toca ahora: los vatios del entreno o, si no los hay, lo que pidan las marchas.
     public var objetivoActual: ObjetivoRodillo {
-        erg?.objetivo(en: tiempoEntreno).map(ObjetivoRodillo.vatios) ?? .llano
+        if let w = erg?.objetivo(en: tiempoEntreno) { return .vatios(w) }
+        guard let fisica, let marchas else { return .llano }
+        return fisica.objetivo(
+            pendiente: pendiente, relacion: marchas.relacion, cadencia: ultimaCadencia,
+            velocidadRodillo: ultimaVelocidad)
+    }
+
+    /// Los mandos +/− cambian de marcha (y no la intensidad) cuando no hay vatios fijos.
+    public var usaMarchas: Bool {
+        marchas != nil && erg?.objetivo(en: tiempoEntreno) == nil
     }
 
     // MARK: Acciones
@@ -93,6 +119,8 @@ public struct SesionEntreno: Sendable {
     public mutating func datosRodillo(_ datos: IndoorBikeData, en t: Double) {
         motor.datosRodillo(datos, en: t)
         erg?.cadencia(datos.cadenceRpm, en: t)
+        ultimaCadencia = datos.cadenceRpm
+        ultimaVelocidad = datos.speedKmh.map { $0 / 3.6 }
     }
 
     public mutating func pulso(_ ppm: Int?, en t: Double) {
@@ -119,6 +147,12 @@ public struct SesionEntreno: Sendable {
                 saltado += p.secondsLeftInSegment
                 tiempoAnterior = tiempoEntreno
             }
+        case .marchaMas where usaMarchas:
+            marchas?.masDura()
+        case .marchaMenos where usaMarchas:
+            marchas?.masBlanda()
+        case .cambiarPlato:
+            if usaMarchas { marchas?.cambiarPlato() }
         case .intensidadMas, .marchaMas:
             erg?.subirIntensidad()
         case .intensidadMenos, .marchaMenos:
@@ -145,14 +179,17 @@ public struct SesionEntreno: Sendable {
     public mutating func avanzar(hasta t: Double) -> PasoSesion {
         var paso = PasoSesion()
         motor.objetivo = erg?.objetivo(en: tiempoEntreno)
+        motor.marcha = usaMarchas ? marchas?.numero : nil
+        motor.pendiente = usaMarchas ? pendiente : nil
         paso.muestras = motor.avanzar(hasta: t)
 
         let activo = motor.estado == .rodando || motor.estado == .pausada(.automatica)
         if activo {
             let objetivo = objetivoActual
-            if objetivo != ultimoObjetivo {
+            if objetivo != ultimoObjetivo, !esperarSIM(objetivo, en: t) {
                 paso.objetivo = objetivo
                 ultimoObjetivo = objetivo
+                if case .simulacion = objetivo { ultimoSIM = (t, marchas?.numero) }
             }
         }
         paso.sonidos = sonidos(desde: tiempoAnterior, hasta: tiempoEntreno)
@@ -166,6 +203,13 @@ public struct SesionEntreno: Sendable {
             if nuevo.nivel >= .aviso { paso.sonidos.append(.aviso(nuevo.nivel)) }
         }
         return paso
+    }
+
+    /// Un SIM de las marchas que llega antes de un segundo del anterior, con la misma marcha, espera:
+    /// la pendiente equivalente cambia con la velocidad y el rodillo no necesita tantos mensajes.
+    private func esperarSIM(_ objetivo: ObjetivoRodillo, en t: Double) -> Bool {
+        guard case .simulacion = objetivo, case .simulacion = ultimoObjetivo, let ultimoSIM else { return false }
+        return ultimoSIM.marcha == marchas?.numero && t - ultimoSIM.instante < Self.segundosEntreSIM
     }
 
     public mutating func terminar(en t: Double) -> [Muestra] {

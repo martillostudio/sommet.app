@@ -138,14 +138,23 @@ final class Entorno {
         if let actual = rodaje, actual.fase == .rodando { return }
         let perfil = try? RepositorioPerfil(context: contenedor.mainContext).perfil()
         let preferencias = self.preferencias
+        let desarrollo = (try? RepositorioBicis(context: contenedor.mainContext).activa())?.desarrollo
+        let marchas = desarrollo?.marchas ?? MarchasVirtuales(.default)
+        let fisica = FisicaRodaje(
+            modelo: .para(desarrollo?.tipo ?? .road, pesoCiclistaKg: perfil?.pesoKg ?? 75),
+            estrategia: preferencias.estrategiaMarchas,
+            relacionRodillo: Double(marchas.platos[0]) / Double(max(preferencias.pinonRodillo, 1)),
+            circunferencia: marchas.circunferencia)
         rodaje = RodajeEnCurso(
             workout: workout, ftp: perfil?.ftp ?? 185, fcMax: perfil?.fcMax,
             limitesPotencia: perfil?.limitesZonasPotencia ?? [0.55, 0.75, 0.90, 1.05, 1.20, 1.50],
-            limitesPulso: perfil?.limitesZonasPulso ?? [0.60, 0.70, 0.80, 0.90], carpeta: carpetaSesiones, reloj: reloj,
+            limitesPulso: perfil?.limitesZonasPulso ?? [0.60, 0.70, 0.80, 0.90], marchas: marchas, fisica: fisica,
+            carpeta: carpetaSesiones, reloj: reloj,
             aplicar: { [weak self] objetivo in
                 switch objetivo {
                 case .vatios(let w): self?.hub.apply(.targetPower(watts: w))
                 case .llano: self?.hub.apply(.flat)
+                case .simulacion(let p): self?.hub.apply(.simulation(p))
                 }
             },
             sonar: { s in if preferencias.sonidos { Sonidos.reproducir(s) } })

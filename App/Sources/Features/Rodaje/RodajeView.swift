@@ -116,7 +116,7 @@ private struct Preparada: View {
                 Text(w.summary).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Sin entreno: el rodillo va en llano y se graba todo.")
+                Text("Sin entreno: ruedas en llano con marchas virtuales (+ y −) y se graba todo.")
                     .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
             }
             VStack(alignment: .leading, spacing: Espacio.e3) {
@@ -152,6 +152,10 @@ private struct Rodando: View {
                     if erg.protegiendo {
                         Text("Cadencia baja: objetivo rebajado").estilo(.etiqueta).foregroundStyle(Paleta.texto)
                     }
+                }
+                if sesion.usaMarchas, let m = sesion.marchas {
+                    Text("Marcha \(m.numero)/\(m.total) · \(m.descripcion)").estilo(.etiqueta)
+                        .foregroundStyle(Paleta.texto)
                 }
                 if sesion.entrenoTerminado {
                     Text("Entreno completado · sigue o termina").estilo(.etiqueta).foregroundStyle(Paleta.texto)
