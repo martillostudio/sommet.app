@@ -71,7 +71,7 @@ private struct FormaHoy: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Espacio.e3) {
             EncabezadoSeccion("Forma")
-            HStack(alignment: .top, spacing: Espacio.e8) {
+            FilaFlexible {
                 dato("Forma · CTL", hoy.ctl, antes: haceUnaSemana?.ctl)
                 dato("Fatiga · ATL", hoy.atl, antes: haceUnaSemana?.atl)
                 dato("Equilibrio · TSB", hoy.tsb, antes: haceUnaSemana?.tsb)

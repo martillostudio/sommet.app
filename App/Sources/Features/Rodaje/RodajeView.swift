@@ -10,13 +10,18 @@ struct RodajeView: View {
     @Environment(\.dismiss) private var cerrar
     #if os(iOS)
         @State private var pip = ImagenEnImagen()
+        @Environment(\.horizontalSizeClass) private var clase
+        private var margen: CGFloat { clase == .compact ? Espacio.e4 : Espacio.e8 }
+    #else
+        private let margen = Espacio.e8
     #endif
 
     var body: some View {
         VStack(alignment: .leading, spacing: Espacio.e6) {
             HStack(alignment: .firstTextBaseline) {
                 Text(entorno.rodaje?.nombre ?? "Rodaje").estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
-                Spacer()
+                    .lineLimit(1)
+                Spacer(minLength: Espacio.e2)
                 IndicadorDispositivos()
                 #if os(iOS)
                     Button("Cerrar") { cerrar() }.buttonStyle(.secundario)
@@ -41,7 +46,7 @@ struct RodajeView: View {
             Spacer(minLength: 0)
             minimizar
         }
-        .padding(Espacio.e8)
+        .padding(margen)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Paleta.fondo)
         .teclasDemo()
@@ -172,7 +177,7 @@ private struct Rodando: View {
         let sesion = rodaje.sesion
         let datos = entorno.hub.bikeData
         VStack(alignment: .leading, spacing: Espacio.e6) {
-            HStack(alignment: .firstTextBaseline, spacing: Espacio.e6) {
+            FilaFlexible(espacio: Espacio.e6, entreLineas: Espacio.e2) {
                 if case .pausada(let motivo) = sesion.motor.estado {
                     Text(textoPausa(motivo)).estilo(.etiqueta).foregroundStyle(Paleta.texto)
                 }
@@ -204,7 +209,7 @@ private struct Rodando: View {
 
             PanelPrincipal(rodaje: rodaje)
 
-            HStack(alignment: .top, spacing: Espacio.e8) {
+            FilaFlexible {
                 DatoMono("Velocidad", Formato.velocidad(datos.speedKmh))
                 DatoMono("Tiempo", Medida(valor: Formato.duracion(sesion.motor.tiempoActivo), unidad: ""))
                 DatoMono("Distancia", Formato.distancia(sesion.motor.distancia))
@@ -235,7 +240,7 @@ private struct Rodando: View {
                         }
                         .fixedSize()
                         VStack(alignment: .leading, spacing: Espacio.e4) {
-                            HStack(spacing: Espacio.e6) {
+                            FilaFlexible(espacio: Espacio.e6) {
                                 ahora
                                 queda
                                 entreno
@@ -334,14 +339,22 @@ private struct PanelPrincipal: View {
                 DatoRodaje("Cadencia", cadencia, alto: 150).frame(minWidth: 260)
             }
             .fixedSize(horizontal: false, vertical: true)
+            // iPhone en vertical: la cifra protagonista y, debajo, pulso y cadencia con su estado (F5.4).
             VStack(alignment: .leading, spacing: Espacio.e4) {
                 DatoRodaje("Vatios", potencia, protagonista: true, tamano: 120)
                 Filete()
-                DatoRodaje("Pulso", pulso, tamano: 64)
-                Filete()
-                DatoRodaje("Cadencia", cadencia, tamano: 64)
+                FilaFlexible(espacio: Espacio.e6) {
+                    datoCompacto("Pulso", pulso)
+                    datoCompacto("Cadencia", cadencia)
+                }
             }
         }
+    }
+
+    /// Un dato pequeño con su estado («Pulso · Z1 · por debajo»), para el rodaje compacto.
+    private func datoCompacto(_ etiqueta: String, _ l: PanelRodaje.Lectura) -> some View {
+        let partes = [etiqueta, l.detalle, l.estado.texto?.lowercased()].compactMap { $0 }
+        return DatoMono(partes.joined(separator: " · "), Medida(valor: l.valor, unidad: l.unidad))
     }
 }
 
