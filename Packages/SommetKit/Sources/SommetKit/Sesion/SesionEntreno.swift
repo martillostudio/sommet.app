@@ -51,6 +51,8 @@ public struct SesionEntreno: Sendable {
     public let limitesPotencia: [Double]
     /// Cómo se rueda sin entreno (pendiente, vatios o mantener zona). Sin efecto con entreno.
     public private(set) var modoLibre: ModoLibre
+    /// Ruta que se sigue en SIM (F5.1): la pendiente sale de ella según la distancia recorrida.
+    public let ruta: Ruta?
     /// Tiempo activo en que se eligió el modo libre (margen para los avisos al cambiar).
     private var inicioModo: Double = 0
     /// Vatios de las últimas muestras, para la media de 10 s de «mantener zona de potencia».
@@ -70,8 +72,9 @@ public struct SesionEntreno: Sendable {
         workout: Workout?, ftp: Int, fcMax: Int? = nil, limitesPulso: [Double] = [0.60, 0.70, 0.80, 0.90],
         ajustes: MotorSesion.Ajustes = MotorSesion.Ajustes(), marchas: MarchasVirtuales? = nil,
         fisica: FisicaRodaje? = nil, limitesPotencia: [Double] = [0.55, 0.75, 0.90, 1.05, 1.20, 1.50],
-        modoLibre: ModoLibre = .porDefecto
+        modoLibre: ModoLibre = .porDefecto, ruta: Ruta? = nil
     ) {
+        self.ruta = workout == nil ? ruta : nil
         self.limitesPotencia = limitesPotencia
         self.modoLibre = modoLibre
         if workout == nil, case .pendiente(let p) = modoLibre { pendiente = p }
@@ -79,6 +82,7 @@ public struct SesionEntreno: Sendable {
         self.fisica = marchas == nil ? nil : fisica
         self.workout = workout
         motor = MotorSesion(ajustes: ajustes)
+        if self.ruta != nil, let fisica = self.fisica { motor.modelo = fisica.modelo }
         avisos = MotorAvisos(fcMax: fcMax)
         self.ftp = ftp
         self.fcMax = fcMax
@@ -104,11 +108,17 @@ public struct SesionEntreno: Sendable {
     }
 
     public var entrenoTerminado: Bool {
-        workout.map { tiempoEntreno >= Double($0.durationSeconds) } ?? false
+        if let ruta { return motor.distancia >= ruta.distancia }
+        return workout.map { tiempoEntreno >= Double($0.durationSeconds) } ?? false
     }
 
-    /// El modo libre, si se rueda sin entreno.
-    public var libre: ModoLibre? { workout == nil ? modoLibre : nil }
+    /// Metros que faltan para acabar la ruta (`nil` sin ruta).
+    public var distanciaRestante: Double? {
+        ruta.map { max($0.distancia - motor.distancia, 0) }
+    }
+
+    /// El modo libre, si se rueda sin entreno ni ruta.
+    public var libre: ModoLibre? { workout == nil && ruta == nil ? modoLibre : nil }
 
     /// Vatios fijos: los del entreno o los del rodaje libre en modo vatios.
     private var vatiosFijos: Int? {
@@ -263,10 +273,12 @@ public struct SesionEntreno: Sendable {
     /// Avanza hasta `t`: muestras nuevas, objetivo para el rodillo si cambia y sonidos.
     public mutating func avanzar(hasta t: Double) -> PasoSesion {
         var paso = PasoSesion()
+        seguirRuta()
         motor.objetivo = vatiosFijos
         motor.marcha = usaMarchas ? marchas?.numero : nil
-        motor.pendiente = vatiosFijos == nil && (usaMarchas || libre != nil) ? pendiente : nil
+        motor.pendiente = vatiosFijos == nil && (usaMarchas || libre != nil || ruta != nil) ? pendiente : nil
         paso.muestras = motor.avanzar(hasta: t)
+        seguirRuta()
         potenciasRecientes += paso.muestras.map { $0.potencia ?? 0 }
         if potenciasRecientes.count > Self.segundosMediaZona {
             potenciasRecientes.removeFirst(potenciasRecientes.count - Self.segundosMediaZona)
@@ -292,6 +304,12 @@ public struct SesionEntreno: Sendable {
             if nuevo.nivel >= .aviso { paso.sonidos.append(.aviso(nuevo.nivel)) }
         }
         return paso
+    }
+
+    /// Con ruta, la pendiente es la del punto en que se va; pasada la meta, llano.
+    private mutating func seguirRuta() {
+        guard let ruta else { return }
+        pendiente = entrenoTerminado ? 0 : ruta.pendiente(en: motor.distancia)
     }
 
     /// Un SIM de las marchas que llega antes de un segundo del anterior, con la misma marcha, espera:
@@ -348,6 +366,11 @@ public struct SesionEntreno: Sendable {
     // MARK: Sonidos
 
     private mutating func sonidos(desde a: Double, hasta b: Double) -> [Sonido] {
+        if ruta != nil {
+            guard entrenoTerminado, !finAvisado else { return [] }
+            finAvisado = true
+            return [.finDelEntreno]
+        }
         guard let workout, b > a else { return [] }
         var resultado: [Sonido] = []
         for (i, tramo) in workout.segments.enumerated() {
