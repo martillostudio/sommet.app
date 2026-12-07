@@ -32,6 +32,9 @@ final class Entorno {
     @ObservationIgnored let carpetaSesiones: URL
     /// Rutas GPX importadas (archivos en Application Support/Rutas).
     @ObservationIgnored let rutas: CarpetaRutas
+    /// Puertos precargados: los GPX de App/Resources/Puertos (`make puertos`).
+    @ObservationIgnored private(set) lazy var puertos: [Puerto] = Puerto.catalogo(
+        Bundle.main.urls(forResourcesWithExtension: "gpx", subdirectory: nil) ?? [])
     /// Sesiones que se quedaron a medias (la app se cerró rodando): se ofrecen al abrir.
     private(set) var sesionesAMedias: [SesionGrabada] = []
     /// Cola de subidas a intervals.icu (y a Strava o Garmin cuando se puedan usar).

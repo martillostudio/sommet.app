@@ -59,6 +59,7 @@ struct EntrenarView: View {
                 }
             }
 
+            PuertosSeccion()
             RutasSeccion()
         }
         .fileImporter(isPresented: $importando, allowedContentTypes: Self.tiposZwo, allowsMultipleSelection: true) {
@@ -95,6 +96,50 @@ struct EntrenarView: View {
             fallidos.isEmpty
             ? nil
             : "No se pudo leer \(fallidos.joined(separator: ", ")): no parece un entreno .zwo. Expórtalo otra vez desde la app de origen."
+    }
+}
+
+/// Puertos precargados: perfiles propios de OpenStreetMap y Copernicus, solo para ver (F5.2).
+private struct PuertosSeccion: View {
+    @Environment(Entorno.self) private var entorno
+
+    var body: some View {
+        if !entorno.puertos.isEmpty {
+            VStack(alignment: .leading, spacing: Espacio.e3) {
+                EncabezadoSeccion("Puertos")
+                Text("Perfiles hechos con OpenStreetMap y Copernicus. Rodarlos llegará con las rutas en SIM.")
+                    .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                ForEach(entorno.puertos) { p in
+                    Tarjeta {
+                        VStack(alignment: .leading, spacing: Espacio.e3) {
+                            VStack(alignment: .leading, spacing: Espacio.e1) {
+                                Text(p.nombre).estilo(.titulo).foregroundStyle(Paleta.texto)
+                                if let vertiente = p.vertiente {
+                                    Text(vertiente).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                                }
+                            }
+                            FilaFlexible() {
+                                DatoMono("Distancia", Formato.distancia(p.ruta.distancia))
+                                DatoMono(
+                                    "Desnivel", Medida(valor: Formato.entero(p.ruta.desnivelPositivo), unidad: "m"))
+                                DatoMono(
+                                    "Media", Medida(valor: Formato.decimal(p.pendienteMedia, cifras: 1), unidad: "%"))
+                                DatoMono(
+                                    "Altitud",
+                                    Medida(
+                                        valor:
+                                            "\(Formato.entero(p.ruta.altitudMinima))–\(Formato.entero(p.ruta.altitudMaxima))",
+                                        unidad: "m"))
+                            }
+                            PerfilEtapa(
+                                PerfilBarras(tramos: p.ruta.tramos(cada: 100), barras: 60), coloreado: .pendiente
+                            )
+                            .frame(height: 80)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
