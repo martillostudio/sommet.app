@@ -120,6 +120,21 @@ private struct Preparada: View {
                 .frame(height: 96)
                 Text(w.summary).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
                     .fixedSize(horizontal: false, vertical: true)
+            } else if let ruta = rodaje.ruta {
+                FilaFlexible {
+                    DatoMono("Distancia", Formato.distancia(ruta.distancia))
+                    DatoMono("Desnivel", Medida(valor: Formato.entero(ruta.desnivelPositivo), unidad: "m"))
+                    DatoMono("FTP", Formato.potencia(rodaje.ftp))
+                }
+                PerfilEtapa(PerfilBarras(tramos: ruta.tramos(cada: 100), barras: 60), coloreado: .pendiente)
+                    .frame(height: 96)
+                Text(
+                    rodaje.sesion.usaMarchas
+                        ? "El rodillo sigue la pendiente de la ruta según avanzas. Cambias de marcha con + y −."
+                        : "El rodillo sigue la pendiente de la ruta según avanzas. Para cambiar de marcha, elige una bici en Ajustes."
+                )
+                .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                .fixedSize(horizontal: false, vertical: true)
             } else {
                 SelectorModoLibre(rodaje: rodaje)
             }
@@ -194,8 +209,15 @@ private struct Rodando: View {
                     Text("Marcha \(m.numero)/\(m.total) · \(m.descripcion)").estilo(.etiqueta)
                         .foregroundStyle(Paleta.texto)
                 }
+                if rodaje.ruta != nil {
+                    Text("Pendiente \(Formato.pendiente(sesion.pendiente).texto)").estilo(.etiqueta)
+                        .foregroundStyle(Paleta.texto)
+                }
                 if sesion.entrenoTerminado {
-                    Text("Entreno completado · sigue o termina").estilo(.etiqueta).foregroundStyle(Paleta.texto)
+                    Text(
+                        rodaje.ruta == nil
+                            ? "Entreno completado · sigue o termina" : "Ruta completada · sigue o termina"
+                    ).estilo(.etiqueta).foregroundStyle(Paleta.texto)
                 }
                 if let queda = rodaje.silencioRestante {
                     Text("Avisos en silencio · \(Formato.duracion(queda))").estilo(.etiqueta)
@@ -210,9 +232,28 @@ private struct Rodando: View {
             PanelPrincipal(rodaje: rodaje)
 
             FilaFlexible {
-                DatoMono("Velocidad", Formato.velocidad(datos.speedKmh))
+                // Con ruta, la velocidad es la de la bici virtual (la que mueve por la ruta).
+                DatoMono(
+                    "Velocidad",
+                    Formato.velocidad(rodaje.ruta == nil ? datos.speedKmh : rodaje.muestras.last?.velocidad))
                 DatoMono("Tiempo", Medida(valor: Formato.duracion(sesion.motor.tiempoActivo), unidad: ""))
                 DatoMono("Distancia", Formato.distancia(sesion.motor.distancia))
+                if let ruta = rodaje.ruta, let queda = sesion.distanciaRestante {
+                    DatoMono("Queda", Formato.distancia(queda))
+                    DatoMono(
+                        "Altitud",
+                        Medida(valor: Formato.entero(ruta.altitud(en: sesion.motor.distancia)), unidad: "m"))
+                }
+            }
+
+            if let ruta = rodaje.ruta {
+                PerfilEtapa(
+                    PerfilBarras(
+                        tramos: ruta.tramos(cada: 100), barras: 60,
+                        posicion: min(sesion.motor.distancia, ruta.distancia)),
+                    coloreado: .pendiente
+                )
+                .frame(height: 110)
             }
 
             if let w = rodaje.workout {

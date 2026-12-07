@@ -16,6 +16,8 @@ final class RodajeEnCurso {
     }
 
     let workout: Workout?
+    /// Ruta que se sigue en SIM (rutas importadas y puertos).
+    let ruta: Ruta?
     let nombre: String
     let ftp: Int
     let fcMax: Int?
@@ -42,12 +44,13 @@ final class RodajeEnCurso {
     init(
         workout: Workout?, ftp: Int, fcMax: Int?, limitesPotencia: [Double], limitesPulso: [Double],
         marchas: MarchasVirtuales? = nil, fisica: FisicaRodaje? = nil, modoLibre: ModoLibre = .porDefecto,
-        carpeta: URL,
+        ruta: Ruta? = nil, nombre: String? = nil, carpeta: URL,
         reloj: any AppClock, aplicar: @escaping @MainActor (ObjetivoRodillo) -> Void,
         sonar: @escaping @MainActor (Sonido) -> Void
     ) {
         self.workout = workout
-        nombre = workout?.name ?? "Rodaje libre"
+        self.ruta = workout == nil ? ruta : nil
+        self.nombre = workout?.name ?? nombre ?? ruta?.nombre ?? Progreso.nombreRodajeLibre
         self.ftp = ftp
         self.fcMax = fcMax
         self.limitesPotencia = limitesPotencia
@@ -58,7 +61,7 @@ final class RodajeEnCurso {
         self.sonar = sonar
         sesion = SesionEntreno(
             workout: workout, ftp: ftp, fcMax: fcMax, limitesPulso: limitesPulso, marchas: marchas, fisica: fisica,
-            limitesPotencia: limitesPotencia, modoLibre: modoLibre)
+            limitesPotencia: limitesPotencia, modoLibre: modoLibre, ruta: ruta)
         grabadorURL = carpeta.appendingPathComponent("\(id.uuidString).\(GrabadorSesion.extensionArchivo)")
     }
 

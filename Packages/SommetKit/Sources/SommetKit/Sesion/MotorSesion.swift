@@ -122,6 +122,14 @@ public struct MotorSesion: Sendable {
     public var objetivo: Int?
     public var pendiente: Double?
     public var marcha: Int?
+    /// Rodando una ruta con física: la velocidad (y la distancia) es la de la bici virtual por la
+    /// `pendiente` con la potencia de ahora, no la del volante del rodillo. `nil` = la del rodillo.
+    public var modelo: ModeloFisico?
+    /// Velocidad de la bici virtual, en m/s.
+    private var velocidadVirtual: Double = 0
+    /// Cuánto tarda la bici virtual en acercarse a su velocidad (constante de tiempo, s): sin esto
+    /// la velocidad saltaría con cada pedalada.
+    public static let inercia: Double = 4
 
     private struct Dato<T: Sendable>: Sendable {
         let valor: T
@@ -261,7 +269,16 @@ public struct MotorSesion: Sendable {
         ultimo = t
         guard estado == .rodando else { return }
 
-        distancia += (vigente(velocidad, t, ajustes.caducidadRodillo) ?? 0) / 3.6 * dt
+        let kmh: Double?
+        if let modelo {
+            let equilibrio = modelo.velocidad(
+                potencia: Double(vigente(potencia, t, ajustes.caducidadRodillo) ?? 0), pendiente: pendiente ?? 0)
+            velocidadVirtual += (equilibrio - velocidadVirtual) * (1 - exp(-dt / Self.inercia))
+            kmh = velocidadVirtual * 3.6
+        } else {
+            kmh = vigente(velocidad, t, ajustes.caducidadRodillo)
+        }
+        distancia += (kmh ?? 0) / 3.6 * dt
         tiempoActivo += dt
         while tiempoActivo >= Double(siguienteSegundo + 1) - 1e-9 {
             pendientes.append(
@@ -270,7 +287,7 @@ public struct MotorSesion: Sendable {
                     reloj: relojBase + (t - (inicio ?? t)),
                     potencia: vigente(potencia, t, ajustes.caducidadRodillo),
                     cadencia: vigente(cadencia, t, ajustes.caducidadRodillo).map { Int($0.rounded()) },
-                    velocidad: vigente(velocidad, t, ajustes.caducidadRodillo),
+                    velocidad: kmh,
                     distancia: distancia,
                     pulso: vigente(pulso, t, ajustes.caducidadPulso),
                     pendiente: pendiente,

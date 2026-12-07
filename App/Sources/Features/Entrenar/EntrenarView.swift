@@ -99,21 +99,30 @@ struct EntrenarView: View {
     }
 }
 
-/// Puertos precargados: perfiles propios de OpenStreetMap y Copernicus, solo para ver (F5.2).
+/// Puertos precargados: perfiles propios de OpenStreetMap y Copernicus (F5.2), para rodarlos en SIM.
 private struct PuertosSeccion: View {
     @Environment(Entorno.self) private var entorno
+    @Environment(\.abrirRodaje) private var abrirRodaje
 
     var body: some View {
         if !entorno.puertos.isEmpty {
             VStack(alignment: .leading, spacing: Espacio.e3) {
                 EncabezadoSeccion("Puertos")
-                Text("Perfiles hechos con OpenStreetMap y Copernicus. Rodarlos llegará con las rutas en SIM.")
+                Text("Perfiles hechos con OpenStreetMap y Copernicus. El rodillo sigue la pendiente según avanzas.")
                     .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
                 ForEach(entorno.puertos) { p in
                     Tarjeta {
                         VStack(alignment: .leading, spacing: Espacio.e3) {
                             VStack(alignment: .leading, spacing: Espacio.e1) {
-                                Text(p.nombre).estilo(.titulo).foregroundStyle(Paleta.texto)
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(p.nombre).estilo(.titulo).foregroundStyle(Paleta.texto)
+                                    Spacer()
+                                    Button("Rodar") {
+                                        entorno.prepararRodaje(nil, ruta: p.ruta, nombre: p.titulo)
+                                        abrirRodaje()
+                                    }
+                                    .buttonStyle(.secundario)
+                                }
                                 if let vertiente = p.vertiente {
                                     Text(vertiente).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
                                 }
@@ -146,6 +155,7 @@ private struct PuertosSeccion: View {
 /// Rutas GPX importadas: distancia, desnivel y perfil coloreado por pendiente.
 private struct RutasSeccion: View {
     @Environment(Entorno.self) private var entorno
+    @Environment(\.abrirRodaje) private var abrirRodaje
     @State private var rutas: [CarpetaRutas.Guardada] = []
     @State private var importando = false
     @State private var aviso: String?
@@ -153,7 +163,7 @@ private struct RutasSeccion: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Espacio.e3) {
             EncabezadoSeccion("Rutas")
-            Text("GPX de Garmin, Komoot, Strava o Wikiloc. Rodarlas en el rodillo llegará con las marchas virtuales.")
+            Text("GPX de Garmin, Komoot, Strava o Wikiloc. El rodillo sigue la pendiente según avanzas.")
                 .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
             Button("Importar GPX") { importando = true }.buttonStyle(.secundario)
             if let aviso { Aviso(aviso) }
@@ -163,6 +173,11 @@ private struct RutasSeccion: View {
                         HStack(alignment: .firstTextBaseline) {
                             Text(g.ruta.nombre).estilo(.titulo).foregroundStyle(Paleta.texto)
                             Spacer()
+                            Button("Rodar") {
+                                entorno.prepararRodaje(nil, ruta: g.ruta)
+                                abrirRodaje()
+                            }
+                            .buttonStyle(.secundario)
                             Button("Borrar") { borrar(g) }.buttonStyle(.secundario)
                         }
                         HStack(spacing: Espacio.e8) {

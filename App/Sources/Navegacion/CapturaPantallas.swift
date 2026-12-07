@@ -90,6 +90,18 @@ enum CapturaPantallas {
                 "rodaje-libre-rodando", AnyView(RodajeView().frame(height: 900)), ancho: 1200, en: url, entorno: entorno
             )
             entorno.descartarRodaje()
+            // Puerto en SIM (F5.1/F5.2): preparado y rodando.
+            if let puerto = entorno.puertos.first {
+                entorno.prepararRodaje(nil, ruta: puerto.ruta, nombre: puerto.titulo)
+                capturar(
+                    "rodaje-puerto", AnyView(RodajeView().frame(height: 700)), ancho: 1000, en: url, entorno: entorno)
+                entorno.rodaje?.empezar()
+                try? await Task.sleep(for: .seconds(6))
+                capturar(
+                    "rodaje-puerto-rodando", AnyView(RodajeView().frame(height: 900)), ancho: 1200, en: url,
+                    entorno: entorno)
+                entorno.descartarRodaje()
+            }
             log.notice("Capturas guardadas en \(url.path, privacy: .public)")
             exit(0)
         }
