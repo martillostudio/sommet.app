@@ -246,4 +246,4 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F5.5 Exportación completa | ⏳ | Exportar e importar una carpeta con todo (JSON, muestras y .fit), con tests de ida y vuelta. Falta probarlo a mano en el Mac. |
 | F5.3 Historial y progreso | ⏳ | Evolución del FTP, carga y forma de 90 días, pulso y cadencia en el detalle y «frente a la anterior» (mismo nombre) con eficiencia NP/pulso, con tests; versión sobria sin diseño del lienzo. Falta revisarla (🎨) con tus sesiones. |
 | F5.4 iPhone pulido | ⏳ | Hoy, Plan, Historial y detalle cómodos a 390 pt; rodaje compacto (cifra protagonista + pulso y cadencia); fila flexible con tests; capturas estrechas en `make pantallas`. Falta probarlo en un iPhone de verdad (🎨). |
-| F5.2 Puertos precargados | ☐ | Necesita descargar OSM y Copernicus. |
+| F5.2 Puertos precargados | ⏳ | `make puertos` genera GPX propios (OSM + Copernicus GLO-30) desde `tools/puertos.json`; sección «Puertos» en Entrenar y atribución en Ajustes, con tests. Hecho: Angliru desde Riosa. Falta la lista completa de puertos. |

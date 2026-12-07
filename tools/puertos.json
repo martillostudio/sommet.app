@@ -1,0 +1,13 @@
+{
+  "_comentario": "Puertos precargados. Inicio y cima en grados (lat, lon); «via» fuerza puntos de paso si el enrutador elige otra carretera. Generar: make puertos.",
+  "puertos": [
+    {
+      "id": "angliru-riosa",
+      "nombre": "Angliru",
+      "vertiente": "desde La Vega (Riosa)",
+      "inicio": [43.2307427, -5.8820141],
+      "cima": [43.2256877, -5.9380347],
+      "via": []
+    }
+  ]
+}

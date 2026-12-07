@@ -76,6 +76,7 @@ struct AjustesView: View {
                 FilaAjuste("Tipografía", detalle: "Geist, Geist Mono y Geist Pixel · SIL Open Font License 1.1") {
                     EmptyView()
                 }
+                FilaAjuste("Puertos", detalle: Puerto.atribucion) { EmptyView() }
                 Button("Galería de componentes") { galeria = true }.buttonStyle(.secundario)
             }
         }
