@@ -10,7 +10,7 @@ APP      := $(DERIVED)/Build/Products/Debug/Sommet.app
 PAQUETE  := Packages/SommetKit
 FUENTES  := App/Sources $(PAQUETE)/Package.swift $(PAQUETE)/Sources $(PAQUETE)/Tests
 
-.PHONY: help test comparar-taylor exportar-taylor traer-taylor exportar-fit icono project build build-ios run instalar demo pantallas galeria galeria-png captura capturas logs lint format clean
+.PHONY: help test comparar-taylor exportar-taylor traer-taylor exportar-fit icono project build build-ios run instalar demo pantallas galeria galeria-png captura capturas logs lint format clean puertos
 
 help:            ## Lista los comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -42,6 +42,9 @@ exportar-fit:    ## Convierte tus actividades de taylor-zwift en .fit (Escritori
 
 icono:           ## Regenera el icono de la app (App/Resources/Assets.xcassets) desde tools/generar-icono.swift
 	swift tools/generar-icono.swift App/Resources/Assets.xcassets/AppIcon.appiconset
+
+puertos:         ## Regenera los perfiles de los puertos (App/Resources/Puertos) desde tools/puertos.json (OpenStreetMap + Copernicus)
+	python3 -I tools/generar-puertos.py
 
 project:         ## Regenera Sommet.xcodeproj desde project.yml
 	@command -v $(XCODEGEN) >/dev/null 2>&1 || { echo "Falta XcodeGen: brew install xcodegen"; exit 1; }
