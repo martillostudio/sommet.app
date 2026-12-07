@@ -102,4 +102,14 @@ extension EsquemaV1.Desarrollo {
         predefinido = preset.id
         circunferenciaRuedaMetros = DrivetrainPreset.roadWheelCircumference
     }
+
+    /// Tipo de bici (carretera, gravel, MTB) según el predefinido del que salió; carretera si no se sabe.
+    public var tipo: DrivetrainPreset.Kind {
+        DrivetrainPreset.all.first { $0.id == predefinido }?.kind ?? .road
+    }
+
+    /// Las marchas virtuales de este desarrollo.
+    public var marchas: MarchasVirtuales {
+        MarchasVirtuales(platos: platos, pinones: pinones, circunferencia: circunferenciaRuedaMetros)
+    }
 }

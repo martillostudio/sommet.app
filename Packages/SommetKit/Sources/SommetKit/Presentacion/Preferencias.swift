@@ -48,6 +48,15 @@ public final class Preferencias {
     public var minutoAviso: Int { didSet { defaults.set(minutoAviso, forKey: Clave.minutoAviso) } }
     /// Resumen de la semana el domingo por la tarde.
     public var resumenSemanal: Bool { didSet { defaults.set(resumenSemanal, forKey: Clave.resumen) } }
+    /// Cómo nota el rodillo las marchas virtuales (mini-spike F3.3a).
+    public var estrategiaMarchas: EstrategiaMarchas {
+        didSet { defaults.set(estrategiaMarchas.rawValue, forKey: Clave.estrategia) }
+    }
+    /// Dientes del piñón del rodillo (el Kickr Core 2 trae el Zwift Cog).
+    public var pinonRodillo: Int { didSet { defaults.set(pinonRodillo, forKey: Clave.pinonRodillo) } }
+
+    /// Piñón del rodillo por defecto. Por confirmar con el Zwift Cog del Kickr Core 2.
+    public static let pinonRodilloPorDefecto = 14
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -63,6 +72,8 @@ public final class Preferencias {
         static let avisoDiario = "avisoDiario"
         static let minutoAviso = "minutoAviso"
         static let resumen = "resumenSemanal"
+        static let estrategia = "estrategiaMarchas"
+        static let pinonRodillo = "pinonRodillo"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -80,5 +91,9 @@ public final class Preferencias {
         avisoDiario = defaults.bool(forKey: Clave.avisoDiario)
         minutoAviso = defaults.object(forKey: Clave.minutoAviso) as? Int ?? 8 * 60
         resumenSemanal = defaults.bool(forKey: Clave.resumen)
+        estrategiaMarchas =
+            defaults.string(forKey: Clave.estrategia).flatMap(EstrategiaMarchas.init(rawValue:))
+            ?? .pendienteEquivalente
+        pinonRodillo = defaults.object(forKey: Clave.pinonRodillo) as? Int ?? Self.pinonRodilloPorDefecto
     }
 }

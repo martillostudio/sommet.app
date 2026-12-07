@@ -33,6 +33,8 @@ struct AjustesView: View {
 
             seccion("Bici") { BiciAjustes() }
 
+            seccion("Marchas virtuales") { MarchasAjustes() }
+
             seccion("Subir sesiones") { ConexionesView() }
 
             seccion("Importar de taylor-zwift") { ImportarTaylorView() }
@@ -303,6 +305,43 @@ struct BiciAjustes: View {
                             }
                         }))
             }
+        }
+    }
+}
+
+/// Cómo nota el rodillo las marchas (F3.3a: se elige rodando) y el piñón montado en el rodillo.
+struct MarchasAjustes: View {
+    @Environment(Entorno.self) private var entorno
+
+    var body: some View {
+        @Bindable var p = entorno.preferencias
+        VStack(alignment: .leading, spacing: Espacio.e4) {
+            FilaAjuste(
+                "Cómo las nota el rodillo", detalle: p.estrategiaMarchas.explicacion
+            ) {
+                SelectorOpciones(
+                    EstrategiaMarchas.allCases.map { ($0, $0 == .pendienteEquivalente ? "Pendiente" : "Vatios") },
+                    seleccion: $p.estrategiaMarchas
+                )
+                .frame(maxWidth: 260)
+            }
+            FilaAjuste(
+                "Piñón del rodillo",
+                detalle:
+                    "Dientes del piñón montado en el rodillo. Con él, la marcha virtual parecida a la real no cambia nada."
+            ) {
+                HStack(spacing: Espacio.e3) {
+                    Button("−") { p.pinonRodillo = max(p.pinonRodillo - 1, 9) }
+                        .buttonStyle(.secundario)
+                    Text("\(p.pinonRodillo)").estilo(.dato).foregroundStyle(Paleta.texto)
+                    Button("+") { p.pinonRodillo = min(p.pinonRodillo + 1, 36) }
+                        .buttonStyle(.secundario)
+                }
+            }
+            Text(
+                "Sin vatios fijos (rodaje libre o tramo libre), + y − cambian de marcha. Se aplica al empezar la sesión."
+            )
+            .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
         }
     }
 }

@@ -40,7 +40,8 @@ final class RodajeEnCurso {
     @ObservationIgnored private let log = Registro.logger(.app)
 
     init(
-        workout: Workout?, ftp: Int, fcMax: Int?, limitesPotencia: [Double], limitesPulso: [Double], carpeta: URL,
+        workout: Workout?, ftp: Int, fcMax: Int?, limitesPotencia: [Double], limitesPulso: [Double],
+        marchas: MarchasVirtuales? = nil, fisica: FisicaRodaje? = nil, carpeta: URL,
         reloj: any AppClock, aplicar: @escaping @MainActor (ObjetivoRodillo) -> Void,
         sonar: @escaping @MainActor (Sonido) -> Void
     ) {
@@ -54,7 +55,8 @@ final class RodajeEnCurso {
         self.reloj = reloj
         self.aplicar = aplicar
         self.sonar = sonar
-        sesion = SesionEntreno(workout: workout, ftp: ftp, fcMax: fcMax, limitesPulso: limitesPulso)
+        sesion = SesionEntreno(
+            workout: workout, ftp: ftp, fcMax: fcMax, limitesPulso: limitesPulso, marchas: marchas, fisica: fisica)
         grabadorURL = carpeta.appendingPathComponent("\(id.uuidString).\(GrabadorSesion.extensionArchivo)")
     }
 

@@ -26,6 +26,19 @@ struct PreferenciasTests {
         #expect(p.sesionesMovidas.isEmpty)
     }
 
+    @Test("Marchas: pendiente equivalente y piñón de 14 por defecto; se guardan")
+    func marchas() {
+        let d = defaults()
+        let p = Preferencias(defaults: d)
+        #expect(p.estrategiaMarchas == .pendienteEquivalente)
+        #expect(p.pinonRodillo == 14)
+        p.estrategiaMarchas = .vatiosVirtuales
+        p.pinonRodillo = 12
+        let otra = Preferencias(defaults: d)
+        #expect(otra.estrategiaMarchas == .vatiosVirtuales)
+        #expect(otra.pinonRodillo == 12)
+    }
+
     @Test("El inicio del plan y las sesiones movidas se guardan")
     func plan() {
         let d = defaults()
