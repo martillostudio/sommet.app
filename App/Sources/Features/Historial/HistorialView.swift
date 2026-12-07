@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
 
 /// ¿Qué he hecho y estoy mejorando?
 struct HistorialView: View {
+    @Environment(Entorno.self) private var entorno
     @Query private var perfiles: [Perfil]
     @Query(sort: \Sesion.fecha, order: .reverse) private var sesiones: [Sesion]
     @State private var detalle: Sesion?
@@ -19,6 +20,10 @@ struct HistorialView: View {
                 Text("FTP actual").estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
                 CifraProtagonista(Formato.potencia(perfiles.first?.ftp))
             }
+
+            EvolucionFTPView(cambios: evolucionFTP)
+
+            CargaFormaView(serie: entorno.serieForma(dias: Self.diasForma))
 
             VStack(alignment: .leading, spacing: Espacio.e2) {
                 EncabezadoSeccion("Sesiones")
@@ -50,6 +55,78 @@ struct HistorialView: View {
         }
         .sheet(item: $detalle) { s in
             SesionDetalle(sesion: s) { detalle = nil }
+        }
+    }
+
+    static let diasForma = 90
+
+    /// FTP de cada sesión (el que tenía al hacerla) y el de ahora, solo los cambios.
+    private var evolucionFTP: [CambioFTP] {
+        var puntos = sesiones.compactMap { s in s.ftpUsado.map { (fecha: s.fecha, ftp: $0) } }
+        if let ftp = perfiles.first?.ftp { puntos.append((fecha: .now, ftp: ftp)) }
+        return Progreso.evolucionFTP(puntos)
+    }
+}
+
+/// Cada cambio de FTP, del más reciente al más antiguo.
+struct EvolucionFTPView: View {
+    let cambios: [CambioFTP]
+    static let maximo = 6
+
+    var body: some View {
+        if cambios.count > 1 {
+            VStack(alignment: .leading, spacing: Espacio.e2) {
+                EncabezadoSeccion("Evolución del FTP")
+                ForEach(Array(cambios.reversed().prefix(Self.maximo).enumerated()), id: \.offset) { _, c in
+                    HStack {
+                        Text(c.fecha.formatted(.dateTime.day().month(.abbreviated).year()))
+                            .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                            .frame(width: 150, alignment: .leading)
+                        Text(Formato.potencia(c.ftp).texto).estilo(.dato).foregroundStyle(Paleta.texto)
+                            .frame(width: 90, alignment: .trailing)
+                        Text(c.cambio.map { Formato.conSigno(Double($0)) + Formato.espacio + "W" } ?? Formato.sinDato)
+                            .estilo(.dato).foregroundStyle(Paleta.textoSecundario)
+                            .lineLimit(1)
+                            .frame(width: 110, alignment: .trailing)
+                        Spacer()
+                    }
+                    .padding(.vertical, Espacio.e1)
+                    Filete()
+                }
+            }
+        }
+    }
+}
+
+/// CTL de los últimos días en barras (hoy, en la señal) y la forma de hoy.
+struct CargaFormaView: View {
+    let serie: [DiaForma]
+
+    var body: some View {
+        if let hoy = serie.last, serie.contains(where: { $0.ctl > 0.5 }) {
+            VStack(alignment: .leading, spacing: Espacio.e3) {
+                EncabezadoSeccion("Carga y forma · \(serie.count) días")
+                PerfilEtapa(
+                    PerfilBarras(
+                        tramos: serie.map { Tramo(longitud: 1, valor: $0.ctl) }, barras: serie.count,
+                        posicion: Double(serie.count - 1)),
+                    etiquetaAqui: "Hoy"
+                )
+                .frame(height: 96)
+                HStack(alignment: .top, spacing: Espacio.e8) {
+                    DatoMono("Forma · CTL", Medida(valor: Formato.entero(hoy.ctl), unidad: ""))
+                    DatoMono("Fatiga · ATL", Medida(valor: Formato.entero(hoy.atl), unidad: ""))
+                    DatoMono("Equilibrio · TSB", Medida(valor: Formato.entero(hoy.tsb), unidad: ""))
+                    if let primero = serie.first {
+                        DatoMono(
+                            "CTL en \(serie.count) días",
+                            Medida(valor: Formato.conSigno(hoy.ctl - primero.ctl), unidad: ""))
+                    }
+                    DatoMono("Estado", Medida(valor: hoy.estado.nombre, unidad: ""))
+                }
+                Text("Las barras son la forma (CTL) de cada día: sube cuando entrenas con constancia.")
+                    .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+            }
         }
     }
 }
@@ -84,6 +161,7 @@ struct SesionDetalle: View {
     @Environment(Entorno.self) private var entorno
     @Environment(\.desplazable) private var desplazable
     @Query private var perfiles: [Perfil]
+    @Query(sort: \Sesion.fecha, order: .reverse) private var todas: [Sesion]
     @State private var exportando: ArchivoFIT?
     @State private var avisoExportar: String?
     let sesion: Sesion
@@ -140,6 +218,39 @@ struct SesionDetalle: View {
                     )
                     .frame(height: 96)
                 }
+                if grabada.muestras.contains(where: { ($0.pulso ?? 0) > 0 }) {
+                    let fcMax = Double(perfil?.fcMax ?? 0)
+                    VStack(alignment: .leading, spacing: Espacio.e2) {
+                        EncabezadoSeccion("Pulso")
+                        PerfilEtapa(
+                            PerfilBarras(
+                                tramos: grabada.muestras.map {
+                                    Tramo(
+                                        longitud: 1,
+                                        valor: fcMax > 0 ? Double($0.pulso ?? 0) / fcMax : Double($0.pulso ?? 0))
+                                }, barras: 90),
+                            coloreado: fcMax > 0
+                                ? .zonasPulso(limites: perfil?.limitesZonasPulso ?? [0.6, 0.7, 0.8, 0.9]) : .neutro
+                        )
+                        .frame(height: 64)
+                    }
+                }
+                if grabada.muestras.contains(where: { ($0.cadencia ?? 0) > 0 }) {
+                    VStack(alignment: .leading, spacing: Espacio.e2) {
+                        EncabezadoSeccion("Cadencia")
+                        PerfilEtapa(
+                            PerfilBarras(
+                                tramos: grabada.muestras.map { Tramo(longitud: 1, valor: Double($0.cadencia ?? 0)) },
+                                barras: 90)
+                        )
+                        .frame(height: 64)
+                    }
+                }
+            }
+
+            if let anterior = Progreso.anterior(a: sesion.datos, entre: todas.map(\.datos)) {
+                ComparacionView(
+                    anterior: anterior, filas: Progreso.comparar(sesion.datos, con: anterior))
             }
 
             if let resumen {
@@ -229,6 +340,57 @@ struct SesionDetalle: View {
 
     private func nombreDuracion(_ s: Int) -> String {
         s < 60 ? "\(s) s" : "\(s / 60) min"
+    }
+}
+
+/// «Frente a la anterior»: lo que cambia desde la última vez que se hizo el mismo entreno.
+struct ComparacionView: View {
+    let anterior: DatosSesion
+    let filas: [FilaComparacion]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Espacio.e2) {
+            EncabezadoSeccion(
+                "Frente a la anterior · \(anterior.fecha.formatted(.dateTime.day().month(.abbreviated).year()))")
+            HStack {
+                Text("").frame(width: 130, alignment: .leading)
+                Text("Hoy").frame(width: 170, alignment: .trailing)
+                Text("Antes").frame(width: 170, alignment: .trailing)
+                Text("Cambio").frame(width: 170, alignment: .trailing)
+                Spacer()
+            }
+            .estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
+            ForEach(filas, id: \.etiqueta) { f in
+                HStack {
+                    Text(f.etiqueta).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                        .frame(width: 130, alignment: .leading)
+                    Group {
+                        Text(f.ahora).foregroundStyle(Paleta.texto).frame(width: 170, alignment: .trailing)
+                        Text(f.antes).foregroundStyle(Paleta.textoSecundario).frame(width: 170, alignment: .trailing)
+                        Text(f.diferencia)
+                            .foregroundStyle(f.mejora == nil ? Paleta.textoSecundario : Paleta.texto)
+                            .frame(width: 170, alignment: .trailing)
+                    }
+                    .estilo(.dato).font(EstiloTexto.dato.font(tamano: 15)).lineLimit(1)
+                    Text(marca(f.mejora)).estilo(.etiqueta).foregroundStyle(Paleta.texto)
+                        .padding(.leading, Espacio.e3)
+                    Spacer()
+                }
+                .padding(.vertical, Espacio.e1)
+                Filete()
+            }
+            Text("Eficiencia: vatios (NP) por latido. Si sube con el mismo entreno, estás ganando forma aeróbica.")
+                .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+        }
+    }
+
+    /// Mejor o peor, en palabras cortas (sin colores: la señal solo marca «ahora»).
+    private func marca(_ mejora: Bool?) -> String {
+        switch mejora {
+        case true?: "Mejor"
+        case false?: "Peor"
+        case nil: ""
+        }
     }
 }
 

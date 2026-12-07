@@ -72,4 +72,14 @@ struct ZonasTests {
         #expect(Zonas.pendiente(9) == 4)
         #expect(Zonas.pendiente(14) == 5)
     }
+
+    @Test("Zona de pulso por fracción de la FC máxima")
+    func zonaPulso() {
+        let l = [0.60, 0.70, 0.80, 0.90]
+        #expect(Zonas.pulso(fraccionFCMax: 0.50, limites: l) == 1)
+        #expect(Zonas.pulso(fraccionFCMax: 0.60, limites: l) == 2)
+        #expect(Zonas.pulso(fraccionFCMax: 0.75, limites: l) == 3)
+        #expect(Zonas.pulso(fraccionFCMax: 0.85, limites: l) == 4)
+        #expect(Zonas.pulso(fraccionFCMax: 0.99, limites: l) == 5)
+    }
 }
