@@ -92,6 +92,7 @@ Lo que falta probar a mano para cerrar la **Fase 2** (y lo adelantado de la Fase
 - [ ] La velocidad es la de la bici virtual: subiendo al 10 % con 200 W, unos 8–9 km/h, aunque el rodillo gire más rápido.
 - [ ] + y − cambian de marcha; Y y Z no tocan la pendiente.
 - [ ] Una ruta GPX tuya (Rutas → Rodar) igual. Al terminarla, «Ruta completada» y suena el fin una vez.
+- [ ] Guárdala: en intervals.icu sale como actividad virtual **con el mapa** de la ruta y su altitud.
 - Pásame: si la velocidad o la cuesta se sienten raras (demasiado dura o blanda) y si la inercia (unos 4 s) es mucha o poca.
 
 ### Tu primer entreno con SOMMET · F3.4, F3.6, F3.8
