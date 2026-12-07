@@ -44,6 +44,13 @@ public struct LecturaAvisos: Equatable, Sendable {
     public var tramoEstable: Bool
     /// Segundos desde que empezó el bloque de la misma zona de pulso (`nil` = los del tramo).
     public var segundosEnBloquePulso: Double?
+    /// Zona de potencia que hay que mantener en rodaje libre («Z2») y sus vatios; `potencia` es entonces
+    /// la media de 10 s.
+    public var zonaPotencia: String?
+    public var rangoPotencia: ClosedRange<Int>?
+    /// Rodaje libre «mantener zona»: se rueda con marchas, así que los textos hablan de marchas y el pulso
+    /// bajo se mira siempre.
+    public var mantenerZona = false
 
     public init(
         potencia: Int? = nil, cadencia: Int? = nil, pulso: Int? = nil, objetivo: Int? = nil,
@@ -296,6 +303,15 @@ public struct MotorAvisos: Sendable {
         let pulsoAsentado = (l.segundosEnBloquePulso ?? l.segundosEnTramo) >= GuiaTramo.segundosRetrasoPulso
         let rpm = l.rangoCadencia.map(CadenceGuide.text) ?? ""
         switch tipo {
+        case .potenciaBaja where l.rangoPotencia != nil:
+            guard !enGracia, let r = l.rangoPotencia, let z = l.zonaPotencia, let p = l.potencia, p < r.lowerBound
+            else { return nil }
+            return
+                "Por debajo de \(z): \(p) W (desde \(r.lowerBound)). Aprieta un poco o pon una marcha más dura con +."
+        case .potenciaAlta where l.rangoPotencia != nil:
+            guard !enGracia, let r = l.rangoPotencia, let z = l.zonaPotencia, let p = l.potencia, p > r.upperBound
+            else { return nil }
+            return "Por encima de \(z): \(p) W (hasta \(r.upperBound)). Afloja o pon una marcha más blanda con −."
         case .potenciaBaja:
             guard !enGracia, let o = l.objetivo, o > 0, let p = l.potencia,
                 Double(p) < Double(o) * ajustes.fraccionBaja
@@ -327,11 +343,19 @@ public struct MotorAvisos: Sendable {
         case .pulsoAlto:
             guard pulsoAsentado, let r = l.rangoPulso, let z = l.zonaPulso, let p = l.pulso, p > r.upperBound
             else { return nil }
+            if l.mantenerZona {
+                return
+                    "Pulso alto: \(p) ppm, por encima de \(z) (hasta \(r.upperBound)). Afloja: marcha más blanda con −."
+            }
             return "Pulso alto: \(p) ppm, por encima de \(z) (hasta \(r.upperBound)). Afloja: baja un 5 % con −."
         case .pulsoBajo:
-            guard pulsoAsentado, l.tramoEstable, l.objetivo != nil, let r = l.rangoPulso, r.lowerBound > 0,
-                let z = l.zonaPulso, let p = l.pulso, p > 0, p < r.lowerBound
+            guard pulsoAsentado, (l.tramoEstable && l.objetivo != nil) || l.mantenerZona, let r = l.rangoPulso,
+                r.lowerBound > 0, let z = l.zonaPulso, let p = l.pulso, p > 0, p < r.lowerBound
             else { return nil }
+            if l.mantenerZona {
+                return
+                    "Pulso bajo: \(p) ppm, por debajo de \(z) (\(r.lowerBound)–\(r.upperBound)). Si vas cómodo, aprieta o pon una marcha más dura con +."
+            }
             return
                 "Pulso bajo: \(p) ppm, por debajo de \(z) (\(r.lowerBound)–\(r.upperBound)). Si vas cómodo, sube un 5 % con +."
         case .sinPulso:
