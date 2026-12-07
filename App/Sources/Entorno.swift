@@ -308,16 +308,22 @@ final class Entorno {
 
     /// Recalcula la forma de los últimos 42 días con todo lo que hay en la app.
     func actualizarForma() {
+        forma = serieForma(dias: 42)
+    }
+
+    /// Forma (CTL, ATL, TSB) de los últimos `dias` días hasta hoy, con las sesiones de la app y las salidas de fuera.
+    func serieForma(dias: Int) -> [DiaForma] {
         let calendario = Calendar.current
         let hoy = reloj.date
         guard let desde = calendario.date(byAdding: .day, value: -Self.diasSalidas, to: hoy),
-            let mostrar = calendario.date(byAdding: .day, value: -41, to: hoy)
-        else { return }
+            let mostrar = calendario.date(byAdding: .day, value: -(dias - 1), to: hoy)
+        else { return [] }
         do {
             let cargas = try RepositorioSalidas(context: contenedor.mainContext).cargas(desde: desde)
-            forma = CargaForma.serie(cargas: cargas, desde: mostrar, hasta: hoy, calendario: calendario)
+            return CargaForma.serie(cargas: cargas, desde: mostrar, hasta: hoy, calendario: calendario)
         } catch {
             log.error("No se pudo calcular la forma: \(String(describing: error), privacy: .public)")
+            return []
         }
     }
 
