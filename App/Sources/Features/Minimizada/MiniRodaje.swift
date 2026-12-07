@@ -22,6 +22,19 @@ struct MiniRodaje: View {
         var tramo: String
         var queda: Double
         var barras: PerfilBarras
+        /// Cadencia y zona de pulso recomendadas en el tramo (solo con una sesión en marcha).
+        var guia: GuiaTramo?
+    }
+
+    /// Lo recomendado ahora: «154 W · 85–95 rpm · Z2 · 112–130 ppm» (vatios con los ajustes de ±5 %).
+    static func recomendado(objetivo: Int?, guia: GuiaTramo?) -> String? {
+        var partes: [String] = []
+        if let objetivo { partes.append("\(objetivo) W") }
+        if let guia {
+            partes.append(CadenceGuide.text(guia.rangoCadencia))
+            if let pulso = guia.textoPulso { partes.append(pulso) }
+        }
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
     }
 
     private var fuente: Fuente {
@@ -68,14 +81,15 @@ struct MiniRodaje: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: Espacio.e2) {
                 CifraProtagonista(Formato.potencia(datos.powerWatts), tamano: 56)
-                if let objetivo = f.objetivo {
-                    Text("/ \(objetivo)").estilo(.dato).foregroundStyle(Paleta.textoSecundario)
-                }
                 Spacer()
                 VStack(alignment: .trailing, spacing: Espacio.e1) {
                     dato(Formato.cadencia(datos.cadenceRpm))
                     dato(Formato.pulso(pulso))
                 }
+            }
+            if let recomendado = Self.recomendado(objetivo: f.objetivo, guia: f.guia) {
+                Text(recomendado).estilo(.etiqueta).foregroundStyle(Paleta.textoSecundario)
+                    .lineLimit(1).minimumScaleFactor(0.8)
             }
             PerfilEtapa(f.barras, coloreado: .zonasPotencia(limites: Ejemplos.limitesZonas), compacto: true)
                 .frame(height: 22)

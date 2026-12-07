@@ -17,37 +17,16 @@ struct SommetApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("SOMMET") {
-            Raiz()
-                .marca(entorno)
-        }
         #if os(macOS)
+            // Una sola ventana: el rodaje y sus vistas minimizadas van dentro de ella (ver `ModoVentana`).
+            Window("SOMMET", id: "sommet") {
+                Raiz().marca(entorno)
+            }
             .defaultSize(width: 1180, height: 760)
-        #endif
-
-        #if os(macOS)
-            // El modo rodaje va en su propia ventana en el Mac.
-            Window("Rodaje", id: VentanaRodaje.id) {
-                RodajeView().marca(entorno)
+        #else
+            WindowGroup("SOMMET") {
+                Raiz().marca(entorno)
             }
-            .defaultSize(width: 1100, height: 700)
-
-            // Prototipos de vista minimizada (F2.8): siempre encima de las demás ventanas.
-            Window("Rodaje flotante", id: VentanaMini.flotante) {
-                MiniRodaje(formato: .flotante)
-                    .background(SiempreEncima())
-                    .marca(entorno)
-            }
-            .windowResizability(.contentSize)
-            .windowStyle(.hiddenTitleBar)
-
-            Window("Barra de rodaje", id: VentanaMini.barra) {
-                MiniRodaje(formato: .barra)
-                    .background(SiempreEncima())
-                    .marca(entorno)
-            }
-            .windowResizability(.contentSize)
-            .windowStyle(.hiddenTitleBar)
         #endif
     }
 }
@@ -57,12 +36,29 @@ struct Raiz: View {
     @Environment(Entorno.self) private var entorno
 
     var body: some View {
+        #if os(macOS)
+            contenido.background(ControlVentana(modo: entorno.ventana))
+        #else
+            contenido
+        #endif
+    }
+
+    @ViewBuilder
+    private var contenido: some View {
         if entorno.opciones.modoGaleria {
             GaleriaView()
         } else if !entorno.preferencias.primeraConfiguracionHecha {
             PrimeraConfiguracionView()
         } else {
-            NavegacionView()
+            #if os(macOS)
+                switch entorno.ventana {
+                case .app: NavegacionView()
+                case .rodaje: RodajeView()
+                case .mini(let formato): MiniVentana(formato: formato)
+                }
+            #else
+                NavegacionView()
+            #endif
         }
     }
 }

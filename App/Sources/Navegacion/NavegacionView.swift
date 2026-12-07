@@ -4,12 +4,9 @@ import SwiftUI
 /// Mac e iPad ancho: barra lateral. iPhone (y iPad estrecho): pestañas.
 struct NavegacionView: View {
     @Environment(Entorno.self) private var entorno
-    @State private var seccion: Seccion = .hoy
     @State private var rodajeAbierto = false
     #if os(iOS)
         @Environment(\.horizontalSizeClass) private var clase
-    #else
-        @Environment(\.openWindow) private var openWindow
     #endif
 
     var body: some View {
@@ -45,17 +42,21 @@ struct NavegacionView: View {
         #endif
     }
 
+    private var seccion: Binding<Seccion> {
+        Binding(get: { entorno.seccion }, set: { entorno.seccion = $0 })
+    }
+
     private var dividida: some View {
         NavigationSplitView {
-            BarraLateral(seleccion: $seccion)
+            BarraLateral(seleccion: seccion)
                 .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 260)
         } detail: {
-            pantalla(seccion)
+            pantalla(entorno.seccion)
         }
     }
 
     private var pestanas: some View {
-        TabView(selection: $seccion) {
+        TabView(selection: seccion) {
             ForEach(Seccion.allCases) { s in
                 pantalla(s)
                     .tabItem { Text(s.nombre) }
@@ -77,15 +78,19 @@ struct NavegacionView: View {
 
     private func abrirRodaje() {
         #if os(macOS)
-            openWindow(id: VentanaRodaje.id)
+            entorno.ventana = .rodaje
         #else
             rodajeAbierto = true
         #endif
     }
 }
 
-enum VentanaRodaje {
-    static let id = "rodaje"
+/// Mac: la app tiene una sola ventana y esto dice qué enseña. El rodaje ocupa la ventana entera
+/// y, minimizado, la misma ventana se encoge y se queda siempre encima.
+enum ModoVentana: Equatable {
+    case app
+    case rodaje
+    case mini(FormatoMini)
 }
 
 /// Barra lateral de marca (sin el material por defecto).
