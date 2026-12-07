@@ -58,6 +58,11 @@ enum CapturaPantallas {
             for (nombre, vista) in todas {
                 capturar(nombre, vista, ancho: nombre.hasPrefix("mini") ? nil : 1000, en: url, entorno: entorno)
             }
+            // Las de cada día en un iPhone en vertical (F5.4).
+            for (nombre, vista) in conDetalle
+            where ["hoy", "plan", "historial", "historial-detalle", "entrenar"].contains(nombre) {
+                capturar("\(nombre)-estrecho", vista, ancho: 390, en: url, entorno: entorno)
+            }
             // El rodaje en marcha (Z2 con el rodillo y la banda simulados), ancho y estrecho como un iPhone.
             if let z2 = Workout.library.first(where: { $0.id == "z2-60" }) {
                 // Las capturas usan un almacén temporal: se le da una FC máxima para que salgan las zonas de pulso.
