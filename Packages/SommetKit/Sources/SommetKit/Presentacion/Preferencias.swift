@@ -54,6 +54,10 @@ public final class Preferencias {
     }
     /// Dientes del piñón del rodillo (el Kickr Core 2 trae el Zwift Cog).
     public var pinonRodillo: Int { didSet { defaults.set(pinonRodillo, forKey: Clave.pinonRodillo) } }
+    /// El último modo de rodaje libre que se usó.
+    public var modoLibre: ModoLibre {
+        didSet { defaults.set(try? JSONEncoder().encode(modoLibre), forKey: Clave.modoLibre) }
+    }
 
     /// Piñón del rodillo por defecto. Por confirmar con el Zwift Cog del Kickr Core 2.
     public static let pinonRodilloPorDefecto = 14
@@ -74,6 +78,7 @@ public final class Preferencias {
         static let resumen = "resumenSemanal"
         static let estrategia = "estrategiaMarchas"
         static let pinonRodillo = "pinonRodillo"
+        static let modoLibre = "modoLibre"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -95,5 +100,8 @@ public final class Preferencias {
             defaults.string(forKey: Clave.estrategia).flatMap(EstrategiaMarchas.init(rawValue:))
             ?? .pendienteEquivalente
         pinonRodillo = defaults.object(forKey: Clave.pinonRodillo) as? Int ?? Self.pinonRodilloPorDefecto
+        modoLibre =
+            defaults.data(forKey: Clave.modoLibre).flatMap { try? JSONDecoder().decode(ModoLibre.self, from: $0) }
+            ?? .porDefecto
     }
 }

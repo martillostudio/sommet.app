@@ -75,6 +75,14 @@ enum CapturaPantallas {
                     "rodaje-estrecho", AnyView(RodajeView().frame(height: 1400)), ancho: 390, en: url, entorno: entorno)
                 entorno.descartarRodaje()
             }
+            // Rodaje libre (F3.7): preparado y rodando con marchas.
+            entorno.prepararRodaje(nil)
+            capturar("rodaje-libre", AnyView(RodajeView().frame(height: 700)), ancho: 1000, en: url, entorno: entorno)
+            entorno.rodaje?.empezar()
+            try? await Task.sleep(for: .seconds(4))
+            capturar(
+                "rodaje-libre-rodando", AnyView(RodajeView().frame(height: 900)), ancho: 1200, en: url, entorno: entorno)
+            entorno.descartarRodaje()
             log.notice("Capturas guardadas en \(url.path, privacy: .public)")
             exit(0)
         }
