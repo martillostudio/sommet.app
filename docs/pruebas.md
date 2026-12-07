@@ -65,6 +65,14 @@ Lo que falta probar a mano para cerrar la **Fase 2** (y lo adelantado de la Fase
 
 ## Con el rodillo
 
+### Marchas virtuales · F3.3
+- [ ] Ajustes → Bici: el desarrollo de la Grizl. Ajustes → Marchas virtuales: **Pendiente** y el piñón que tenga el rodillo (14 por defecto; mira cuántos dientes tiene el Zwift Cog).
+- [ ] Hoy → rodaje libre → Empezar. Arriba: «Marcha 9/12 · 40×16». Pedalea a 90 rpm.
+- [ ] **+** endurece y **−** suaviza, una marcha por pulsación y sin tirones; en `make logs` cada cambio manda «SIM …».
+- [ ] Con 2 platos (otro desarrollo), asigna «Cambiar de plato» a un botón en Ajustes → Botones y pruébalo.
+- [ ] Repite 10 min con **Vatios** (ERG): + y − cambian los vatios; deja de pedalear y vuelve a empezar.
+- Pásame: cuál se siente más como tu bici, si 200 W en llano te da unos 30–34 km/h y cuántos dientes tiene el piñón del rodillo.
+
 ### Tu primer entreno con SOMMET · F3.4, F3.6, F3.8
 Recomendado: empieza por **Recuperación activa 30'** (suave) y, si va bien, un entreno de series.
 - [ ] Empareja el Kickr, los Click y la banda (Ajustes → Dispositivos) y cierra Zwift y MyWhoosh.
