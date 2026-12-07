@@ -11,6 +11,8 @@ final class ServidorSimulado: ClienteHTTP, @unchecked Sendable {
     }
 
     var respuesta: Respuesta
+    /// Respuestas para las primeras peticiones, en orden; luego, `respuesta`.
+    var cola: [Respuesta] = []
     private(set) var peticiones: [URLRequest] = []
 
     init(_ respuesta: Respuesta) {
@@ -19,6 +21,7 @@ final class ServidorSimulado: ClienteHTTP, @unchecked Sendable {
 
     func enviar(_ peticion: URLRequest) async throws -> (Data, HTTPURLResponse) {
         peticiones.append(peticion)
+        let respuesta = cola.isEmpty ? self.respuesta : cola.removeFirst()
         switch respuesta {
         case .fallo(let codigo):
             throw URLError(codigo)
