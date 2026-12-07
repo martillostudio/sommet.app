@@ -48,6 +48,14 @@ public final class Preferencias {
     public var minutoAviso: Int { didSet { defaults.set(minutoAviso, forKey: Clave.minutoAviso) } }
     /// Resumen de la semana el domingo por la tarde.
     public var resumenSemanal: Bool { didSet { defaults.set(resumenSemanal, forKey: Clave.resumen) } }
+    /// Mandar los próximos 7 días del plan al calendario de intervals.icu (de ahí, al Edge). F4.5.
+    public var planAlCalendario: Bool {
+        didSet { defaults.set(planAlCalendario, forKey: Clave.planAlCalendario) }
+    }
+    /// Firma de lo último que se mandó al calendario (`EventoPlan.firma`): si no cambia, no se manda.
+    public var firmaPlanCalendario: String? {
+        didSet { defaults.set(firmaPlanCalendario, forKey: Clave.firmaPlan) }
+    }
     /// Cómo nota el rodillo las marchas virtuales (mini-spike F3.3a).
     public var estrategiaMarchas: EstrategiaMarchas {
         didSet { defaults.set(estrategiaMarchas.rawValue, forKey: Clave.estrategia) }
@@ -79,6 +87,8 @@ public final class Preferencias {
         static let estrategia = "estrategiaMarchas"
         static let pinonRodillo = "pinonRodillo"
         static let modoLibre = "modoLibre"
+        static let planAlCalendario = "planAlCalendario"
+        static let firmaPlan = "firmaPlanCalendario"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -96,6 +106,8 @@ public final class Preferencias {
         avisoDiario = defaults.bool(forKey: Clave.avisoDiario)
         minutoAviso = defaults.object(forKey: Clave.minutoAviso) as? Int ?? 8 * 60
         resumenSemanal = defaults.bool(forKey: Clave.resumen)
+        planAlCalendario = defaults.bool(forKey: Clave.planAlCalendario)
+        firmaPlanCalendario = defaults.string(forKey: Clave.firmaPlan)
         estrategiaMarchas =
             defaults.string(forKey: Clave.estrategia).flatMap(EstrategiaMarchas.init(rawValue:))
             ?? .pendienteEquivalente
