@@ -242,7 +242,7 @@ Antes de escribir código, dame un plan de 5–10 pasos y dime qué tendré que 
 | F4.3 Motor de plan | ✅ | Adelantado. Generador de semanas por bloques y 6 reglas como datos, con tests en tabla. Sin conectar a Hoy y Plan (F4.4). |
 | F4.4 – F4.5 | ☐ | F4.4 espera a decidir cuándo pasar del plan de invierno al motor; F4.5 necesita el Edge. |
 | F4.6 Avisos | ⏳ | Aviso diario y resumen del domingo, con tests. Falta activarlos en Ajustes y ver llegar uno. |
-| F5.1 Rutas GPX | ⏳ | Importar, suavizar, pendiente por distancia y perfil, con tests; en Entrenar → Rutas. Falta seguirla en SIM (necesita F3.3 y el rodillo). |
+| F5.1 Rutas GPX | ⏳ | Importar, suavizar, pendiente por distancia y perfil; se ruedan en SIM (rutas y puertos) con la distancia de la bici virtual y «ESTÁS AQUÍ» en el perfil, con tests. Falta probarlo en el rodillo (🚲). |
 | F5.5 Exportación completa | ⏳ | Exportar e importar una carpeta con todo (JSON, muestras y .fit), con tests de ida y vuelta. Falta probarlo a mano en el Mac. |
 | F5.3 Historial y progreso | ⏳ | Evolución del FTP, carga y forma de 90 días, pulso y cadencia en el detalle y «frente a la anterior» (mismo nombre) con eficiencia NP/pulso, con tests; versión sobria sin diseño del lienzo. Falta revisarla (🎨) con tus sesiones. |
 | F5.4 iPhone pulido | ⏳ | Hoy, Plan, Historial y detalle cómodos a 390 pt; rodaje compacto (cifra protagonista + pulso y cadencia); fila flexible con tests; capturas estrechas en `make pantallas`. Falta probarlo en un iPhone de verdad (🎨). |

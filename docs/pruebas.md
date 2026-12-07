@@ -80,6 +80,14 @@ Lo que falta probar a mano para cerrar la **Fase 2** (y lo adelantado de la Fase
 - [ ] **Zona de pulso** Z2 (necesita la FC máxima en el perfil): pasados 2', si subes por encima de la zona 1' sale el aviso.
 - Pásame: si algún aviso llega tarde o molesta, y si los pasos (0,5 %, 10 W, 5 W) se quedan cortos o largos.
 
+### Rutas y puertos en SIM · F5.1, F5.2
+- [ ] Entrenar → Puertos → **Angliru** → Rodar: el perfil sale con «ESTÁS AQUÍ» al principio y arriba la pendiente de ahora.
+- [ ] Rueda unos minutos: la distancia y «Queda» avanzan, la señal se mueve en el perfil y la cuesta se nota cuando sube la pendiente.
+- [ ] La velocidad es la de la bici virtual: subiendo al 10 % con 200 W, unos 8–9 km/h, aunque el rodillo gire más rápido.
+- [ ] + y − cambian de marcha; Y y Z no tocan la pendiente.
+- [ ] Una ruta GPX tuya (Rutas → Rodar) igual. Al terminarla, «Ruta completada» y suena el fin una vez.
+- Pásame: si la velocidad o la cuesta se sienten raras (demasiado dura o blanda) y si la inercia (unos 4 s) es mucha o poca.
+
 ### Tu primer entreno con SOMMET · F3.4, F3.6, F3.8
 Recomendado: empieza por **Recuperación activa 30'** (suave) y, si va bien, un entreno de series.
 - [ ] Empareja el Kickr, los Click y la banda (Ajustes → Dispositivos) y cierra Zwift y MyWhoosh.
