@@ -22,8 +22,8 @@ struct Pantalla<Contenido: View>: View {
     var body: some View {
         let cuerpo = VStack(alignment: .leading, spacing: Espacio.e8) {
             HStack(alignment: .firstTextBaseline, spacing: Espacio.e4) {
-                Text(titulo).estilo(.titulo).foregroundStyle(Paleta.texto)
-                Spacer()
+                Text(titulo).estilo(.titulo).foregroundStyle(Paleta.texto).lineLimit(1).layoutPriority(1)
+                Spacer(minLength: 0)
                 IndicadorDispositivos()
             }
             contenido
@@ -47,8 +47,16 @@ struct IndicadorDispositivos: View {
     @Environment(Entorno.self) private var entorno
 
     var body: some View {
+        // En estrecho (iPhone en vertical), sin baterías: el color del icono ya dice si está conectado.
+        ViewThatFits(in: .horizontal) {
+            fila(conBateria: true)
+            fila(conBateria: false)
+        }
+    }
+
+    private func fila(conBateria: Bool) -> some View {
         let dispositivos = entorno.hub.devices
-        HStack(spacing: Espacio.e4) {
+        return HStack(spacing: Espacio.e4) {
             if entorno.modoDemo {
                 Text("Demo").estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
             }
@@ -58,8 +66,8 @@ struct IndicadorDispositivos: View {
             ForEach(dispositivos) { d in
                 HStack(spacing: Espacio.e1) {
                     IconoView(icono(d.kind), tamano: 18)
-                    if let b = d.batteryPercent {
-                        Text(Formato.porcentaje(Double(b) / 100).texto).estilo(.unidad)
+                    if conBateria, let b = d.batteryPercent {
+                        Text(Formato.porcentaje(Double(b) / 100).texto).estilo(.unidad).fixedSize()
                     }
                 }
                 .foregroundStyle(d.status == .connected ? Paleta.texto : Paleta.textoTerciario)

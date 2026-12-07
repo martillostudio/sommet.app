@@ -33,12 +33,16 @@ struct HistorialView: View {
                     )
                     .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
                 }
-                HStack {
-                    Text("Fecha").frame(width: 150, alignment: .leading)
-                    Text("Sesión").frame(maxWidth: .infinity, alignment: .leading)
-                    Text("Tiempo").frame(width: 110, alignment: .trailing)
-                    Text("NP").frame(width: 70, alignment: .trailing)
-                    Text("TSS").frame(width: 60, alignment: .trailing)
+                // En estrecho no hay columnas: cada sesión lleva sus datos debajo del nombre.
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text("Fecha").frame(width: 150, alignment: .leading)
+                        Text("Sesión").frame(minWidth: FilaSesion.anchoNombre, maxWidth: .infinity, alignment: .leading)
+                        Text("Tiempo").frame(width: 110, alignment: .trailing)
+                        Text("NP").frame(width: 70, alignment: .trailing)
+                        Text("TSS").frame(width: 60, alignment: .trailing)
+                    }
+                    Color.clear.frame(height: 0)
                 }
                 .estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
                 .opacity(sesiones.isEmpty ? 0 : 1)
@@ -55,6 +59,9 @@ struct HistorialView: View {
         }
         .sheet(item: $detalle) { s in
             SesionDetalle(sesion: s) { detalle = nil }
+                #if os(macOS)
+                    .frame(minWidth: 720, minHeight: 640)
+                #endif
         }
     }
 
@@ -81,7 +88,7 @@ struct EvolucionFTPView: View {
                     HStack {
                         Text(c.fecha.formatted(.dateTime.day().month(.abbreviated).year()))
                             .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
-                            .frame(width: 150, alignment: .leading)
+                            .frame(width: 120, alignment: .leading)
                         Text(Formato.potencia(c.ftp).texto).estilo(.dato).foregroundStyle(Paleta.texto)
                             .frame(width: 90, alignment: .trailing)
                         Text(c.cambio.map { Formato.conSigno(Double($0)) + Formato.espacio + "W" } ?? Formato.sinDato)
@@ -113,7 +120,7 @@ struct CargaFormaView: View {
                     etiquetaAqui: "Hoy"
                 )
                 .frame(height: 96)
-                HStack(alignment: .top, spacing: Espacio.e8) {
+                FilaFlexible {
                     DatoMono("Forma · CTL", Medida(valor: Formato.entero(hoy.ctl), unidad: ""))
                     DatoMono("Fatiga · ATL", Medida(valor: Formato.entero(hoy.atl), unidad: ""))
                     DatoMono("Equilibrio · TSB", Medida(valor: Formato.entero(hoy.tsb), unidad: ""))
@@ -133,15 +140,49 @@ struct CargaFormaView: View {
 
 struct FilaSesion: View {
     let sesion: Sesion
+    /// Ancho mínimo del nombre en la fila con columnas; si no cabe, la fila compacta.
+    static let anchoNombre: CGFloat = 160
 
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            columnas
+            compacta
+        }
+    }
+
+    private var nombre: String { sesion.nombre.isEmpty ? "Sesión" : sesion.nombre }
+
+    /// iPhone en vertical: nombre y fecha arriba; tiempo, NP y TSS debajo.
+    private var compacta: some View {
+        VStack(alignment: .leading, spacing: Espacio.e1) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(nombre).estilo(.texto).foregroundStyle(Paleta.texto).lineLimit(1)
+                Spacer(minLength: Espacio.e2)
+                Text(sesion.fecha.formatted(.dateTime.day().month(.abbreviated)))
+                    .estilo(.texto).foregroundStyle(Paleta.textoSecundario).fixedSize()
+            }
+            Text(
+                [
+                    Formato.duracion(sesion.duracionSegundos),
+                    sesion.potenciaNormalizada.map { "NP \(Formato.entero($0))" },
+                    sesion.tss.map { "TSS \(Formato.entero($0))" },
+                ].compactMap { $0 }.joined(separator: " · ")
+            )
+            .estilo(.dato).font(EstiloTexto.dato.font(tamano: 15)).foregroundStyle(Paleta.textoSecundario)
+            .lineLimit(1)
+        }
+        .padding(.vertical, Espacio.e2)
+        .contentShape(Rectangle())
+    }
+
+    private var columnas: some View {
         HStack {
             Text(sesion.fecha.formatted(.dateTime.day().month(.abbreviated).hour().minute()))
                 .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
                 .frame(width: 150, alignment: .leading)
-            Text(sesion.nombre.isEmpty ? "Sesión" : sesion.nombre).estilo(.texto).foregroundStyle(Paleta.texto)
+            Text(nombre).estilo(.texto).foregroundStyle(Paleta.texto)
                 .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: Self.anchoNombre, maxWidth: .infinity, alignment: .leading)
             Group {
                 Text(Formato.duracion(sesion.duracionSegundos)).frame(width: 110, alignment: .trailing)
                 Text(sesion.potenciaNormalizada.map { Formato.entero($0) } ?? Formato.sinDato)
@@ -162,6 +203,12 @@ struct SesionDetalle: View {
     @Environment(\.desplazable) private var desplazable
     @Query private var perfiles: [Perfil]
     @Query(sort: \Sesion.fecha, order: .reverse) private var todas: [Sesion]
+    #if os(iOS)
+        @Environment(\.horizontalSizeClass) private var clase
+        private var margen: CGFloat { clase == .compact ? Espacio.e4 : Espacio.e8 }
+    #else
+        private let margen = Espacio.e8
+    #endif
     @State private var exportando: ArchivoFIT?
     @State private var avisoExportar: String?
     let sesion: Sesion
@@ -187,14 +234,14 @@ struct SesionDetalle: View {
                 Button("Cerrar", action: cerrar).buttonStyle(.secundario)
             }
             Text(sesion.nombre).estilo(.titulo).foregroundStyle(Paleta.texto)
-            HStack(alignment: .lastTextBaseline, spacing: Espacio.e8) {
+            FilaFlexible {
                 CifraProtagonista(
                     Medida(valor: sesion.tss.map { Formato.entero($0) } ?? "—", unidad: "TSS"), tamano: 72)
                 DatoMono("Tiempo", Medida(valor: Formato.duracion(sesion.duracionSegundos), unidad: ""))
                 DatoMono("Distancia", Formato.distancia(sesion.distanciaMetros))
                 DatoMono("FTP", Formato.potencia(ftp))
             }
-            HStack(spacing: Espacio.e8) {
+            FilaFlexible {
                 DatoMono("Media", Formato.potencia(sesion.potenciaMedia.map { Int($0) }))
                 DatoMono("NP", Formato.potencia(sesion.potenciaNormalizada.map { Int($0.rounded()) }))
                 DatoMono(
@@ -256,7 +303,7 @@ struct SesionDetalle: View {
             if let resumen {
                 VStack(alignment: .leading, spacing: Espacio.e2) {
                     EncabezadoSeccion("Mejores potencias")
-                    HStack(spacing: Espacio.e8) {
+                    FilaFlexible {
                         ForEach(ResumenSesion.duracionesMejores, id: \.self) { d in
                             DatoMono(nombreDuracion(d), Formato.potencia(resumen.mejoresPotencias[d]))
                         }
@@ -264,7 +311,7 @@ struct SesionDetalle: View {
                 }
                 VStack(alignment: .leading, spacing: Espacio.e2) {
                     EncabezadoSeccion("Tiempo en zonas de potencia")
-                    HStack(spacing: Espacio.e6) {
+                    FilaFlexible(espacio: Espacio.e6) {
                         ForEach(0..<7, id: \.self) { z in
                             DatoMono(
                                 "Z\(z + 1)",
@@ -276,7 +323,7 @@ struct SesionDetalle: View {
                 if let pulso = resumen.tiempoEnZonasPulso {
                     VStack(alignment: .leading, spacing: Espacio.e2) {
                         EncabezadoSeccion("Tiempo en zonas de pulso")
-                        HStack(spacing: Espacio.e6) {
+                        FilaFlexible(espacio: Espacio.e6) {
                             ForEach(0..<5, id: \.self) { z in
                                 DatoMono("Z\(z + 1)", Medida(valor: Formato.duracion(Double(pulso[z])), unidad: ""))
                             }
@@ -288,7 +335,7 @@ struct SesionDetalle: View {
             }
 
             if ComoVienes(sesion.sensaciones) != nil || sesion.esfuerzo != nil {
-                HStack(spacing: Espacio.e8) {
+                FilaFlexible {
                     if let c = ComoVienes(sesion.sensaciones) {
                         DatoMono("Venías", Medida(valor: c.nombre, unidad: ""))
                     }
@@ -302,25 +349,33 @@ struct SesionDetalle: View {
             }
 
             if let grabada, let resumen {
-                HStack(spacing: Espacio.e3) {
-                    Button("Exportar .fit") {
-                        exportando = ArchivoFIT(
-                            datos: CodificadorFIT.codificar(
-                                cabecera: grabada.cabecera, muestras: grabada.muestras, resumen: resumen))
+                let exportar = Button("Exportar .fit") {
+                    exportando = ArchivoFIT(
+                        datos: CodificadorFIT.codificar(
+                            cabecera: grabada.cabecera, muestras: grabada.muestras, resumen: resumen))
+                }
+                .buttonStyle(.secundario)
+                let explicacion = Text("Para importarlo a mano en intervals.icu, Garmin Connect o Strava.")
+                    .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Espacio.e3) {
+                        exportar
+                        explicacion.fixedSize()
                     }
-                    .buttonStyle(.secundario)
-                    Text("Para importarlo a mano en intervals.icu, Garmin Connect o Strava.")
-                        .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                    VStack(alignment: .leading, spacing: Espacio.e2) {
+                        exportar
+                        explicacion.fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             if let avisoExportar { Aviso(avisoExportar) }
         }
-        .padding(Espacio.e8)
+        .padding(margen)
 
         Group {
             if desplazable { ScrollView { contenido } } else { contenido }
         }
-        .frame(minWidth: 720, minHeight: 640)
+
         .background(Paleta.fondo)
         .fileExporter(
             isPresented: Binding(get: { exportando != nil }, set: { if !$0 { exportando = nil } }),
@@ -352,6 +407,18 @@ struct ComparacionView: View {
         VStack(alignment: .leading, spacing: Espacio.e2) {
             EncabezadoSeccion(
                 "Frente a la anterior · \(anterior.fecha.formatted(.dateTime.day().month(.abbreviated).year()))")
+            ViewThatFits(in: .horizontal) {
+                tabla
+                compacta
+            }
+            Text("Eficiencia: vatios (NP) por latido. Si sube con el mismo entreno, estás ganando forma aeróbica.")
+                .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+        }
+    }
+
+    /// En ancho: tabla con hoy, antes y cambio.
+    private var tabla: some View {
+        VStack(alignment: .leading, spacing: Espacio.e2) {
             HStack {
                 Text("").frame(width: 130, alignment: .leading)
                 Text("Hoy").frame(width: 170, alignment: .trailing)
@@ -379,8 +446,26 @@ struct ComparacionView: View {
                 .padding(.vertical, Espacio.e1)
                 Filete()
             }
-            Text("Eficiencia: vatios (NP) por latido. Si sube con el mismo entreno, estás ganando forma aeróbica.")
-                .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+        }
+    }
+
+    /// En estrecho: cada dato con hoy en grande y antes y el cambio debajo.
+    private var compacta: some View {
+        VStack(alignment: .leading, spacing: Espacio.e2) {
+            ForEach(filas, id: \.etiqueta) { f in
+                VStack(alignment: .leading, spacing: Espacio.e1) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(f.etiqueta).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                        Spacer(minLength: Espacio.e2)
+                        Text(marca(f.mejora)).estilo(.etiqueta).foregroundStyle(Paleta.texto)
+                    }
+                    Text(f.ahora).estilo(.dato).foregroundStyle(Paleta.texto)
+                    Text("Antes \(f.antes) · \(f.diferencia)")
+                        .estilo(.dato).font(EstiloTexto.dato.font(tamano: 13)).foregroundStyle(Paleta.textoSecundario)
+                }
+                .padding(.vertical, Espacio.e1)
+                Filete()
+            }
         }
     }
 
