@@ -278,6 +278,15 @@ public struct SesionEntreno: Sendable {
         motor.marcha = usaMarchas ? marchas?.numero : nil
         motor.pendiente = vatiosFijos == nil && (usaMarchas || libre != nil || ruta != nil) ? pendiente : nil
         paso.muestras = motor.avanzar(hasta: t)
+        if let ruta {
+            for i in paso.muestras.indices {
+                let d = min(paso.muestras[i].distancia, ruta.distancia)
+                let p = ruta.posicion(en: d)
+                paso.muestras[i].latitud = p.latitud
+                paso.muestras[i].longitud = p.longitud
+                paso.muestras[i].altitud = ruta.altitud(en: d)
+            }
+        }
         seguirRuta()
         potenciasRecientes += paso.muestras.map { $0.potencia ?? 0 }
         if potenciasRecientes.count > Self.segundosMediaZona {

@@ -80,6 +80,34 @@ struct RodajeRutaTests {
         #expect(t.sesion.distanciaRestante == 0)
     }
 
+    @Test("Cada muestra lleva la posición y la altitud de la ruta donde vas (para el mapa del .fit)")
+    func posicion() throws {
+        var t = Self.traza(fisica: false)
+        t.sesion.empezar(en: 0)
+        t.pedalear(60)  // 30 km/h · 60 s = 500 m, hacia el norte desde 42,0
+        let m = try #require(t.muestras.last)
+        let p = Self.ruta.posicion(en: m.distancia)
+        #expect(m.latitud == p.latitud)
+        #expect(m.longitud == -2.0)
+        #expect(abs((m.latitud ?? 0) - (42.0 + m.distancia / 1000 * 0.009)) < 0.0002)
+        #expect(abs((m.altitud ?? 0) - Self.ruta.altitud(en: m.distancia)) < 0.01)
+        // Sin ruta, sin posición.
+        var libre = TrazaEntreno(nil)
+        libre.sesion.empezar(en: 0)
+        libre.pedalear(5)
+        #expect(libre.muestras.last?.latitud == nil)
+    }
+
+    @Test("Posición en la ruta: interpolada entre puntos; fuera de ella, la del extremo")
+    func posicionRuta() {
+        let r = Self.ruta
+        #expect(r.posicion(en: 0).latitud == 42.0)
+        #expect(r.posicion(en: -5).latitud == 42.0)
+        let medio = r.posicion(en: r.distancias[1] / 2)
+        #expect(abs(medio.latitud - (42.0 + 0.000225)) < 1e-9)
+        #expect(r.posicion(en: r.distancia + 100) == r.posicion(en: r.distancia))
+    }
+
     @Test("Y/Z no cambian la pendiente de la ruta; +/− cambian de marcha")
     func mandos() {
         var t = Self.traza()
