@@ -137,7 +137,8 @@ final class Entorno {
     // MARK: Rodaje
 
     /// Prepara una sesión (con entreno o rodaje libre). Se empieza desde la pantalla de rodaje.
-    func prepararRodaje(_ workout: Workout?) {
+    /// Prepara un rodaje: un entreno, una ruta (o puerto) en SIM, o rodaje libre si no hay ninguno.
+    func prepararRodaje(_ workout: Workout?, ruta: Ruta? = nil, nombre: String? = nil) {
         if let actual = rodaje, actual.fase == .rodando { return }
         let perfil = try? RepositorioPerfil(context: contenedor.mainContext).perfil()
         let preferencias = self.preferencias
@@ -152,7 +153,7 @@ final class Entorno {
             workout: workout, ftp: perfil?.ftp ?? 185, fcMax: perfil?.fcMax,
             limitesPotencia: perfil?.limitesZonasPotencia ?? [0.55, 0.75, 0.90, 1.05, 1.20, 1.50],
             limitesPulso: perfil?.limitesZonasPulso ?? [0.60, 0.70, 0.80, 0.90], marchas: marchas, fisica: fisica,
-            modoLibre: preferencias.modoLibre,
+            modoLibre: preferencias.modoLibre, ruta: ruta, nombre: nombre,
             carpeta: carpetaSesiones, reloj: reloj,
             aplicar: { [weak self] objetivo in
                 switch objetivo {
