@@ -14,6 +14,10 @@ struct TrazaEntreno {
         sesion = SesionEntreno(workout: workout, ftp: ftp)
     }
 
+    init(_ workout: Workout?, ftp: Int = 200, marchas: MarchasVirtuales, fisica: FisicaRodaje) {
+        sesion = SesionEntreno(workout: workout, ftp: ftp, marchas: marchas, fisica: fisica)
+    }
+
     mutating func pedalear(_ segundos: Double, vatios: Int = 200, rpm: Double = 90) {
         let fin = t + segundos
         while t < fin - 1e-9 {
@@ -200,5 +204,110 @@ struct SesionEntrenoAvisosTests {
         #expect(traza.sesion.avisos.actual == nil)
         #expect(!traza.sonidos.contains { if case .aviso = $0.1 { true } else { false } })
         #expect(traza.sesion.avisos.fueraDeZona.potenciaBaja > 0)
+    }
+
+    // MARK: Marchas virtuales (F3.3)
+
+    static let fisicaSIM = FisicaRodaje(
+        modelo: .carretera(pesoCiclistaKg: 75), estrategia: .pendienteEquivalente, relacionRodillo: 50.0 / 17)
+
+    static func pendiente(_ o: ObjetivoRodillo?) -> Double? {
+        if case .simulacion(let p) = o { return p.gradePercent }
+        return nil
+    }
+
+    @Test("Rodaje libre con marchas: +/− cambian de marcha y el rodillo lo nota")
+    func marchasEnLibre() {
+        var traza = TrazaEntreno(nil, marchas: MarchasVirtuales(.road2x12), fisica: Self.fisicaSIM)
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(2)
+        let inicial = Self.pendiente(traza.objetivos.last)!
+        #expect(traza.sesion.usaMarchas)
+        #expect(traza.muestras.last?.marcha == 18)
+
+        traza.sesion.accion(.marchaMas, en: traza.t)
+        traza.pedalear(1)
+        #expect(traza.sesion.marchas?.descripcion == "50×17")
+        #expect(Self.pendiente(traza.objetivos.last)! > inicial)
+        #expect(traza.muestras.last?.marcha == 19)
+        #expect(traza.muestras.last?.pendiente == 0)
+
+        traza.sesion.accion(.marchaMenos, en: traza.t)
+        traza.sesion.accion(.marchaMenos, en: traza.t)
+        traza.pedalear(1)
+        #expect(Self.pendiente(traza.objetivos.last)! < inicial)
+    }
+
+    @Test("Cambiar de plato con marchas; sin ERG la intensidad no hace nada")
+    func plato() {
+        var traza = TrazaEntreno(nil, marchas: MarchasVirtuales(.road2x12), fisica: Self.fisicaSIM)
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(1)
+        traza.sesion.accion(.cambiarPlato, en: traza.t)
+        #expect(traza.sesion.marchas?.platoActual == 34)
+        traza.sesion.accion(.intensidadMas, en: traza.t)
+        #expect(traza.sesion.marchas?.descripcion == "34×19")
+    }
+
+    @Test("En un tramo con vatios, +/− siguen cambiando la intensidad y no la marcha")
+    func marchasEnERG() {
+        let workout = Workout(
+            id: "m", name: "m", category: .threshold, summary: "", steps: [.steady(seconds: 10, power: 0.5)])
+        var traza = TrazaEntreno(workout, marchas: MarchasVirtuales(.road2x12), fisica: Self.fisicaSIM)
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(1)
+        #expect(traza.sesion.usaMarchas == false)
+        traza.sesion.accion(.marchaMas, en: traza.t)
+        traza.sesion.accion(.cambiarPlato, en: traza.t)
+        traza.pedalear(1)
+        #expect(traza.objetivos.last == .vatios(105))
+        #expect(traza.sesion.marchas?.descripcion == "50×19")
+        #expect(traza.muestras.last?.marcha == nil)
+    }
+
+    @Test("Vatios virtuales: ERG con la potencia de la marcha")
+    func vatiosVirtuales() {
+        var fisica = Self.fisicaSIM
+        fisica.estrategia = .vatiosVirtuales
+        var traza = TrazaEntreno(nil, marchas: MarchasVirtuales(.road2x12), fisica: fisica)
+        traza.sesion.empezar(en: 0)
+        traza.pedalear(2)
+        guard case .vatios(let antes) = traza.objetivos.last else {
+            Issue.record("esperaba ERG: \(String(describing: traza.objetivos.last))")
+            return
+        }
+        traza.sesion.accion(.marchaMas, en: traza.t)
+        traza.pedalear(1)
+        guard case .vatios(let despues) = traza.objetivos.last else { return }
+        #expect(despues > antes)
+    }
+
+    @Test("Pendiente equivalente: como mucho un SIM por segundo, salvo al cambiar de marcha")
+    func ritmoSIM() {
+        var traza = TrazaEntreno(nil, marchas: MarchasVirtuales(.road2x12), fisica: Self.fisicaSIM)
+        traza.sesion.empezar(en: 0)
+        var instantes: [Double] = []
+        for i in 0..<40 {
+            traza.t += 0.25
+            var d = IndoorBikeData()
+            d.powerWatts = 200
+            d.cadenceRpm = 90
+            d.speedKmh = 25 + Double(i)  // la velocidad cambia en cada dato
+            traza.sesion.datosRodillo(d, en: traza.t)
+            if traza.sesion.avanzar(hasta: traza.t).objetivo != nil { instantes.append(traza.t) }
+        }
+        #expect(zip(instantes, instantes.dropFirst()).allSatisfy { $1 - $0 >= 1 - 1e-9 })
+        #expect(instantes.count >= 9)
+
+        traza.sesion.accion(.marchaMas, en: traza.t)
+        traza.t += 0.25
+        #expect(traza.sesion.avanzar(hasta: traza.t).objetivo != nil)
+    }
+
+    @Test("Sin física no hay marchas (como antes: llano)")
+    func sinFisica() {
+        let sesion = SesionEntreno(workout: nil, ftp: 200, marchas: MarchasVirtuales(.road2x12))
+        #expect(sesion.marchas == nil)
+        #expect(sesion.objetivoActual == .llano)
     }
 }
