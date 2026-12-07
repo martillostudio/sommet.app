@@ -56,6 +56,12 @@ Lo que falta probar a mano para cerrar la **Fase 2** (y lo adelantado de la Fase
 - [ ] Historial → abre una sesión importada que **no** estuviera en intervals.icu → «Subir a intervals.icu». En unos segundos: «Subida · i…» y aparece en intervals.icu.
 - [ ] Sin wifi, prueba con otra: queda «en cola» con el motivo; al volver la red se sube sola (como mucho, en 5 min).
 
+### 7b. El plan en intervals.icu y en el Edge · F4.5
+- [ ] Ajustes → Subir sesiones → activa «Plan al calendario». En unos segundos: «Próximos 7 días en intervals.icu: N sesiones».
+- [ ] En el calendario de intervals.icu, esos días tienen los entrenos del plan (con su gráfico) **una sola vez**: los que había puesto taylor-zwift en esos días ya no están; lo que pusiste a mano sigue.
+- [ ] En intervals.icu → Settings → Garmin, activa «Upload planned workouts» si no lo está; en Garmin Connect → Calendario aparece el de hoy; sincroniza el Edge y búscalo en Entrenamientos.
+- Pásame: si algo sale repetido o falta, y el nombre de la sesión que no cuadre.
+
 ### 8. Banda de pecho · F2.2
 - [ ] Moja bien los electrodos y póntela. Desconéctala del reloj y del móvil si los tienes cerca.
 - [ ] `make captura` 1 minuto y luego `make capturas`. En `build/capturas.txt` deberían salir líneas `CAPTURA ← 2A37 … [16 …]` con «→ 72 ppm · contacto true».
