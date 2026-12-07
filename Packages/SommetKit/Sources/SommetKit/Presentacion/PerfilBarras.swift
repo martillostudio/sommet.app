@@ -66,6 +66,11 @@ public enum Zonas {
         (limites.firstIndex { fraccionFTP < $0 } ?? limites.count) + 1
     }
 
+    /// Zona de pulso 1…5. `limites` son los límites inferiores de Z2…Z5 en fracción de la FC máxima.
+    public static func pulso(fraccionFCMax: Double, limites: [Double]) -> Int {
+        (limites.lastIndex { fraccionFCMax >= $0 } ?? -1) + 2
+    }
+
     /// Dureza de una pendiente: 0 (bajada o llano), 1 (<3 %), 2 (<6 %), 3 (<9 %), 4 (<12 %), 5 (más).
     public static func pendiente(_ porcentaje: Double) -> Int {
         if porcentaje <= 0 { return 0 }

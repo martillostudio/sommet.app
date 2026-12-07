@@ -64,6 +64,13 @@ extension EsquemaV1.Sesion {
         set { esfuerzoValor = newValue.map { min(max($0, 1), 10) } }
     }
 
+    /// Lo que se compara con otras sesiones (Historial → «Frente a la anterior»).
+    public var datos: DatosSesion {
+        DatosSesion(
+            id: String(describing: persistentModelID), fecha: fecha, nombre: nombre, duracion: duracionSegundos,
+            tss: tss, potenciaNormalizada: potenciaNormalizada, fcMedia: fcMedia, cadenciaMedia: cadenciaMedia)
+    }
+
     public func estadoSubida(_ conector: Conector) -> EstadoSubida? {
         (subidas ?? []).first { $0.conector == conector.rawValue }.flatMap { EstadoSubida(rawValue: $0.estado) }
     }

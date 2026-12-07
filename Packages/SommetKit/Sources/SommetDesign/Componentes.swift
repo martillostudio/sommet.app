@@ -144,6 +144,8 @@ public enum ColoreadoPerfil: Sendable {
     case neutro
     /// Valores en fracción del FTP; límites de zona del perfil.
     case zonasPotencia(limites: [Double])
+    /// Valores en fracción de la FC máxima; límites inferiores de Z2…Z5.
+    case zonasPulso(limites: [Double])
     /// Valores en % de pendiente.
     case pendiente
 }
@@ -205,6 +207,7 @@ public struct PerfilEtapa: View {
         switch coloreado {
         case .neutro: paso = 2
         case .zonasPotencia(let limites): paso = Zonas.potencia(fraccionFTP: valor, limites: limites) - 1
+        case .zonasPulso(let limites): paso = Zonas.pulso(fraccionFCMax: valor, limites: limites) - 1
         case .pendiente: paso = Zonas.pendiente(valor)
         }
         return Paleta.escala(paso).color(esquema)
