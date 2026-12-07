@@ -135,4 +135,62 @@ struct VigilanteMandosTests {
         v.olvidar(izq)
         #expect(v.silenciosos(en: 60, conectados: [izq]).isEmpty)
     }
+
+    /// El izquierdo tal como se vio el 6-dic: batería cada 5 s desde que se conecta hasta que calla.
+    private func hablando(_ v: inout VigilanteMandos, _ id: UUID, desde: Double, hasta: Double) {
+        v.conectado(id, en: desde)
+        var t = desde
+        while t <= hasta {
+            v.bateria(id, en: t)
+            t += 5
+        }
+    }
+
+    @Test("Sin saber cuánto aguanta, solo reconecta tras el silencio")
+    func sinVidaAprendida() {
+        var v = VigilanteMandos(silencioMaximo: 12)
+        hablando(&v, izq, desde: 0, hasta: 570)
+        #expect(v.revisar(en: 575, conectados: [izq]).isEmpty)
+        #expect(v.revisar(en: 582.5, conectados: [izq]) == [.init(id: izq, motivo: .silencio(12.5))])
+    }
+
+    @Test("Aprende cuánto habla antes de callarse y reconecta 30 s antes, sin esperar al silencio")
+    func preventiva() {
+        var v = VigilanteMandos(silencioMaximo: 12)
+        hablando(&v, izq, desde: 0, hasta: 570)
+        _ = v.revisar(en: 583, conectados: [izq])  // calla a los 570 s: lo aprende
+        #expect(v.vida(de: izq) == 570)
+        v.desconectado(izq)
+        hablando(&v, izq, desde: 1_000, hasta: 1_535)
+        #expect(v.revisar(en: 1_535, conectados: [izq]).isEmpty)
+        #expect(v.revisar(en: 1_540, conectados: [izq]) == [.init(id: izq, motivo: .preventiva(tras: 540))])
+    }
+
+    @Test("La preventiva espera a que lleves unos segundos sin pulsar")
+    func preventivaEnReposo() {
+        var v = VigilanteMandos(silencioMaximo: 12, reposo: 4)
+        hablando(&v, izq, desde: 0, hasta: 570)
+        _ = v.revisar(en: 583, conectados: [izq])
+        v.desconectado(izq)
+        hablando(&v, izq, desde: 1_000, hasta: 1_545)
+        v.pulsacion(izq, en: 1_539)
+        #expect(v.revisar(en: 1_541, conectados: [izq]).isEmpty)
+        #expect(v.revisar(en: 1_543.5, conectados: [izq]) == [.init(id: izq, motivo: .preventiva(tras: 543.5))])
+    }
+
+    @Test("Una vida demasiado corta (un corte suelto al poco de conectar) no se aprende")
+    func vidaCorta() {
+        var v = VigilanteMandos(silencioMaximo: 12)
+        hablando(&v, izq, desde: 0, hasta: 40)
+        _ = v.revisar(en: 53, conectados: [izq])
+        #expect(v.vida(de: izq) == nil)
+    }
+
+    @Test("El derecho (sin batería periódica) nunca se reconecta de forma preventiva")
+    func derechoNo() {
+        var v = VigilanteMandos(silencioMaximo: 12)
+        v.conectado(dcha, en: 0)
+        v.bateria(dcha, en: 0)
+        #expect(v.revisar(en: 10_000, conectados: [dcha]).isEmpty)
+    }
 }

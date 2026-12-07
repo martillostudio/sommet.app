@@ -91,14 +91,14 @@ public final class DeviceHub {
     @ObservationIgnored private var reconexionesEnCurso: [UUID: Double] = [:]
 
     /// Cada cuánto mira el vigilante si algún mando se ha quedado callado.
-    public static let intervaloVigilancia: Double = 5
+    public static let intervaloVigilancia: Double = 2
 
     public init(
         provider: any DeviceProvider,
         memory: any DeviceMemory,
         clock: any AppClock,
         backoff: ReconnectionBackoff = ReconnectionBackoff(),
-        silencioMaximoMandos: Double = 20
+        silencioMaximoMandos: Double = 12
     ) {
         self.provider = provider
         self.memory = memory
@@ -238,7 +238,7 @@ public final class DeviceHub {
             log.notice("«\(entry.name, privacy: .public)» listo")
             if entry.kind == .controller {
                 apuntar(.conectado, entry)
-                vigilante.actividad(id, en: clock.now)
+                vigilante.conectado(id, en: clock.now)
                 if let inicio = reconexionesEnCurso.removeValue(forKey: id) {
                     apuntar(.recuperado(tras: clock.now - inicio), entry)
                 }
@@ -287,7 +287,7 @@ public final class DeviceHub {
             onPulso?(measurement.reading)
 
         case .buttons(let pressed):
-            vigilante.actividad(id, en: clock.now)
+            vigilante.pulsacion(id, en: clock.now)
             let counted = buttons.update(source: id, pressed: pressed, at: clock.now)
             let nuevos = pressed.subtracting(pulsadosPorMando[id] ?? [])
             pulsadosPorMando[id] = pressed
@@ -335,12 +335,19 @@ public final class DeviceHub {
 
     private func vigilar() {
         let conectados = Set(devices.filter { $0.kind == .controller && $0.status == .connected }.map(\.id))
-        for (id, silencio) in vigilante.silenciosos(en: clock.now, conectados: conectados) {
-            guard let entry = devices.first(where: { $0.id == id }), let device = live[id] else { continue }
-            log.notice("«\(entry.name, privacy: .public)» lleva \(Int(silencio)) s sin noticias: lo reconecto")
-            apuntar(.reconexionSilenciosa(silencio: silencio), entry)
-            reconexionesEnCurso[id] = clock.now
-            vigilante.actividad(id, en: clock.now)
+        for r in vigilante.revisar(en: clock.now, conectados: conectados) {
+            guard let entry = devices.first(where: { $0.id == r.id }), let device = live[r.id] else { continue }
+            switch r.motivo {
+            case .silencio(let silencio):
+                log.notice("«\(entry.name, privacy: .public)» lleva \(Int(silencio)) s sin noticias: lo reconecto")
+                apuntar(.reconexionSilenciosa(silencio: silencio), entry)
+            case .preventiva(let tras):
+                log.notice(
+                    "«\(entry.name, privacy: .public)» lleva \(Int(tras)) s conectado y suele callarse pronto: lo reconecto antes"
+                )
+                apuntar(.reconexionPreventiva(tras: tras), entry)
+            }
+            reconexionesEnCurso[r.id] = clock.now
             // Sigue en `wanted`: al llegar la desconexión, se reconecta solo con la espera de siempre.
             device.disconnect()
         }

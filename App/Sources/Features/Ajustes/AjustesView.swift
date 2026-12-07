@@ -266,6 +266,7 @@ struct RegistroMandosView: View {
             "\(r.pulsaciones) pulsaciones", "\(r.ecos) ecos", "\(r.desconexiones) desconexiones",
             "\(r.reconexionesSilenciosas) reconexiones",
         ]
+        if r.reconexionesPreventivas > 0 { partes.append("\(r.reconexionesPreventivas) preventivas") }
         if let media = r.recuperacionMedia {
             partes.append("vuelve en \(Formato.decimal(media, cifras: 1)) s")
         }
