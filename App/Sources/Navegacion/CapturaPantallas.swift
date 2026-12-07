@@ -81,7 +81,8 @@ enum CapturaPantallas {
             entorno.rodaje?.empezar()
             try? await Task.sleep(for: .seconds(4))
             capturar(
-                "rodaje-libre-rodando", AnyView(RodajeView().frame(height: 900)), ancho: 1200, en: url, entorno: entorno)
+                "rodaje-libre-rodando", AnyView(RodajeView().frame(height: 900)), ancho: 1200, en: url, entorno: entorno
+            )
             entorno.descartarRodaje()
             log.notice("Capturas guardadas en \(url.path, privacy: .public)")
             exit(0)
