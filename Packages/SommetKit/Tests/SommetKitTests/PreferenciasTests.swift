@@ -39,6 +39,15 @@ struct PreferenciasTests {
         #expect(otra.pinonRodillo == 12)
     }
 
+    @Test("Modo de rodaje libre: pendiente 0 por defecto; se guarda")
+    func modoLibre() {
+        let d = defaults()
+        let p = Preferencias(defaults: d)
+        #expect(p.modoLibre == .pendiente(0))
+        p.modoLibre = .zonaPulso(3)
+        #expect(Preferencias(defaults: d).modoLibre == .zonaPulso(3))
+    }
+
     @Test("El inicio del plan y las sesiones movidas se guardan")
     func plan() {
         let d = defaults()

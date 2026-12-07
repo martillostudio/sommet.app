@@ -41,7 +41,8 @@ final class RodajeEnCurso {
 
     init(
         workout: Workout?, ftp: Int, fcMax: Int?, limitesPotencia: [Double], limitesPulso: [Double],
-        marchas: MarchasVirtuales? = nil, fisica: FisicaRodaje? = nil, carpeta: URL,
+        marchas: MarchasVirtuales? = nil, fisica: FisicaRodaje? = nil, modoLibre: ModoLibre = .porDefecto,
+        carpeta: URL,
         reloj: any AppClock, aplicar: @escaping @MainActor (ObjetivoRodillo) -> Void,
         sonar: @escaping @MainActor (Sonido) -> Void
     ) {
@@ -56,7 +57,8 @@ final class RodajeEnCurso {
         self.aplicar = aplicar
         self.sonar = sonar
         sesion = SesionEntreno(
-            workout: workout, ftp: ftp, fcMax: fcMax, limitesPulso: limitesPulso, marchas: marchas, fisica: fisica)
+            workout: workout, ftp: ftp, fcMax: fcMax, limitesPulso: limitesPulso, marchas: marchas, fisica: fisica,
+            limitesPotencia: limitesPotencia, modoLibre: modoLibre)
         grabadorURL = carpeta.appendingPathComponent("\(id.uuidString).\(GrabadorSesion.extensionArchivo)")
     }
 
@@ -128,6 +130,12 @@ final class RodajeEnCurso {
     func rodillo(disponible: Bool) {
         guard fase == .rodando else { return }
         if disponible { sesion.rodilloRecuperado(en: reloj.now) } else { sesion.rodilloPerdido(en: reloj.now) }
+    }
+
+    /// Cambia el modo del rodaje libre (antes de empezar o rodando).
+    func cambiarModoLibre(_ modo: ModoLibre) {
+        sesion.cambiarModoLibre(modo, en: reloj.now)
+        if fase == .rodando { avanzar() }
     }
 
     func accion(_ a: AccionMando) {

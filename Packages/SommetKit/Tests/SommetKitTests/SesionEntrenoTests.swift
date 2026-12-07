@@ -18,10 +18,11 @@ struct TrazaEntreno {
         sesion = SesionEntreno(workout: workout, ftp: ftp, marchas: marchas, fisica: fisica)
     }
 
-    mutating func pedalear(_ segundos: Double, vatios: Int = 200, rpm: Double = 90) {
+    mutating func pedalear(_ segundos: Double, vatios: Int = 200, rpm: Double = 90, ppm: Int? = nil) {
         let fin = t + segundos
         while t < fin - 1e-9 {
             t += 0.25
+            if let ppm { sesion.pulso(ppm, en: t) }
             var d = IndoorBikeData()
             d.powerWatts = vatios
             d.cadenceRpm = rpm

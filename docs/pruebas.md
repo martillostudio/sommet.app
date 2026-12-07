@@ -73,6 +73,13 @@ Lo que falta probar a mano para cerrar la **Fase 2** (y lo adelantado de la Fase
 - [ ] Repite 10 min con **Vatios** (ERG): + y − cambian los vatios; deja de pedalear y vuelve a empezar.
 - Pásame: cuál se siente más como tu bici, si 200 W en llano te da unos 30–34 km/h y cuántos dientes tiene el piñón del rodillo.
 
+### Rodaje libre · F3.7
+- [ ] Rodaje libre → **Pendiente** 3 %: se nota la cuesta; Y y Z la cambian medio punto (arriba lo pone).
+- [ ] **Vatios** 150 W: el rodillo los mantiene aunque cambies de cadencia; + y − cambian 10 W, Y y Z 5 W.
+- [ ] **Zona de potencia** Z2: rueda dentro y no sale nada; aprieta fuerte unos 20 s y sale «Por encima de Z2…»; se va al volver.
+- [ ] **Zona de pulso** Z2 (necesita la FC máxima en el perfil): pasados 2', si subes por encima de la zona 1' sale el aviso.
+- Pásame: si algún aviso llega tarde o molesta, y si los pasos (0,5 %, 10 W, 5 W) se quedan cortos o largos.
+
 ### Tu primer entreno con SOMMET · F3.4, F3.6, F3.8
 Recomendado: empieza por **Recuperación activa 30'** (suave) y, si va bien, un entreno de series.
 - [ ] Empareja el Kickr, los Click y la banda (Ajustes → Dispositivos) y cierra Zwift y MyWhoosh.

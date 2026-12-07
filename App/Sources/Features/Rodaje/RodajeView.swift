@@ -116,8 +116,7 @@ private struct Preparada: View {
                 Text(w.summary).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Sin entreno: ruedas en llano con marchas virtuales (+ y −) y se graba todo.")
-                    .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                SelectorModoLibre(rodaje: rodaje)
             }
             VStack(alignment: .leading, spacing: Espacio.e3) {
                 Text("¿Cómo vienes?").estilo(.titulo).foregroundStyle(Paleta.texto)
@@ -131,6 +130,36 @@ private struct Preparada: View {
                 }
             }
         }
+    }
+}
+
+/// Cómo rodar sin entreno: pendiente, vatios o mantener una zona, con su valor (F3.7).
+private struct SelectorModoLibre: View {
+    @Environment(Entorno.self) private var entorno
+    let rodaje: RodajeEnCurso
+
+    var body: some View {
+        let modo = rodaje.sesion.modoLibre
+        VStack(alignment: .leading, spacing: Espacio.e3) {
+            SelectorOpciones(
+                ModoLibre.Tipo.allCases.map { ($0, $0.nombre) },
+                seleccion: Binding(get: { modo.tipo }, set: { cambiar(modo.con(tipo: $0, ftp: rodaje.ftp)) })
+            )
+            .frame(maxWidth: 560)
+            HStack(spacing: Espacio.e3) {
+                Button("−") { cambiar(modo.bajar()) }.buttonStyle(.secundario)
+                Text(rodaje.sesion.textoLibre ?? "").estilo(.dato).foregroundStyle(Paleta.texto)
+                Button("+") { cambiar(modo.subir()) }.buttonStyle(.secundario)
+            }
+            Text(modo.tipo.explicacion).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Se graba todo, como en cualquier entreno.").estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+        }
+    }
+
+    private func cambiar(_ nuevo: ModoLibre) {
+        rodaje.cambiarModoLibre(nuevo)
+        entorno.preferencias.modoLibre = nuevo
     }
 }
 
@@ -152,6 +181,9 @@ private struct Rodando: View {
                     if erg.protegiendo {
                         Text("Cadencia baja: objetivo rebajado").estilo(.etiqueta).foregroundStyle(Paleta.texto)
                     }
+                }
+                if let texto = sesion.textoLibre {
+                    Text(texto).estilo(.etiqueta).foregroundStyle(Paleta.texto)
                 }
                 if sesion.usaMarchas, let m = sesion.marchas {
                     Text("Marcha \(m.numero)/\(m.total) · \(m.descripcion)").estilo(.etiqueta)

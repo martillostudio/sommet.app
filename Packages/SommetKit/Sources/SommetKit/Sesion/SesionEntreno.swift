@@ -47,6 +47,14 @@ public struct SesionEntreno: Sendable {
     public let fisica: FisicaRodaje?
     /// Pendiente por la que se rueda con marchas, en %.
     public var pendiente: Double = 0
+    /// Límites de las zonas de potencia del perfil (fracción del FTP).
+    public let limitesPotencia: [Double]
+    /// Cómo se rueda sin entreno (pendiente, vatios o mantener zona). Sin efecto con entreno.
+    public private(set) var modoLibre: ModoLibre
+    /// Tiempo activo en que se eligió el modo libre (margen para los avisos al cambiar).
+    private var inicioModo: Double = 0
+    /// Vatios de las últimas muestras, para la media de 10 s de «mantener zona de potencia».
+    private var potenciasRecientes: [Int] = []
     private var ultimaCadencia: Double?
     private var ultimaVelocidad: Double?
     /// Cuándo se mandó el último SIM de las marchas y con qué marcha (para no mandar más de uno por segundo).
@@ -61,8 +69,12 @@ public struct SesionEntreno: Sendable {
     public init(
         workout: Workout?, ftp: Int, fcMax: Int? = nil, limitesPulso: [Double] = [0.60, 0.70, 0.80, 0.90],
         ajustes: MotorSesion.Ajustes = MotorSesion.Ajustes(), marchas: MarchasVirtuales? = nil,
-        fisica: FisicaRodaje? = nil
+        fisica: FisicaRodaje? = nil, limitesPotencia: [Double] = [0.55, 0.75, 0.90, 1.05, 1.20, 1.50],
+        modoLibre: ModoLibre = .porDefecto
     ) {
+        self.limitesPotencia = limitesPotencia
+        self.modoLibre = modoLibre
+        if workout == nil, case .pendiente(let p) = modoLibre { pendiente = p }
         self.marchas = fisica == nil ? nil : marchas
         self.fisica = marchas == nil ? nil : fisica
         self.workout = workout
@@ -95,18 +107,66 @@ public struct SesionEntreno: Sendable {
         workout.map { tiempoEntreno >= Double($0.durationSeconds) } ?? false
     }
 
-    /// Objetivo que toca ahora: los vatios del entreno o, si no los hay, lo que pidan las marchas.
+    /// El modo libre, si se rueda sin entreno.
+    public var libre: ModoLibre? { workout == nil ? modoLibre : nil }
+
+    /// Vatios fijos: los del entreno o los del rodaje libre en modo vatios.
+    private var vatiosFijos: Int? {
+        if let w = erg?.objetivo(en: tiempoEntreno) { return w }
+        if case .vatios(let w)? = libre { return w }
+        return nil
+    }
+
+    /// Objetivo que toca ahora: vatios fijos o, si no los hay, lo que pidan las marchas por la pendiente.
     public var objetivoActual: ObjetivoRodillo {
-        if let w = erg?.objetivo(en: tiempoEntreno) { return .vatios(w) }
-        guard let fisica, let marchas else { return .llano }
-        return fisica.objetivo(
-            pendiente: pendiente, relacion: marchas.relacion, cadencia: ultimaCadencia,
-            velocidadRodillo: ultimaVelocidad)
+        if let w = vatiosFijos { return .vatios(w) }
+        if let fisica, let marchas {
+            return fisica.objetivo(
+                pendiente: pendiente, relacion: marchas.relacion, cadencia: ultimaCadencia,
+                velocidadRodillo: ultimaVelocidad)
+        }
+        return pendiente == 0 ? .llano : .simulacion(SimulationParameters(gradePercent: pendiente))
     }
 
     /// Los mandos +/− cambian de marcha (y no la intensidad) cuando no hay vatios fijos.
     public var usaMarchas: Bool {
-        marchas != nil && erg?.objetivo(en: tiempoEntreno) == nil
+        marchas != nil && vatiosFijos == nil
+    }
+
+    /// Lo que pide el rodaje libre, para enseñarlo: «Pendiente 2,0 %», «180 W», «Mantener Z2 · 110–149 W».
+    public var textoLibre: String? {
+        guard let libre else { return nil }
+        switch libre {
+        case .pendiente:
+            return "Pendiente \(Formato.pendiente(pendiente).texto)"
+        case .vatios(let w):
+            return Formato.potencia(w).texto
+        case .zonaPotencia(let z):
+            let r = TablaZonas.rangoPotencia(zona: z, ftp: ftp, limites: limitesPotencia)
+            let ultima = z >= limitesPotencia.count + 1
+            return "Mantener Z\(z) · \(Self.texto(r, unidad: "W", ultima: ultima))"
+        case .zonaPulso(let z):
+            guard let r = TablaZonas.rangoPulso(zona: z, fcMax: fcMax, limites: limitesPulso) else {
+                return "Mantener Z\(z) de pulso · falta tu FC máxima en Ajustes → Perfil"
+            }
+            return "Mantener Z\(z) · \(Self.texto(r, unidad: "ppm", ultima: false))"
+        }
+    }
+
+    private static func texto(_ r: ClosedRange<Int>, unidad: String, ultima: Bool) -> String {
+        if r.lowerBound == 0 { return "hasta \(r.upperBound)\(Formato.espacio)\(unidad)" }
+        if ultima { return "desde \(r.lowerBound)\(Formato.espacio)\(unidad)" }
+        return "\(r.lowerBound)–\(r.upperBound)\(Formato.espacio)\(unidad)"
+    }
+
+    /// Cambia el modo del rodaje libre (antes o durante el rodaje).
+    public mutating func cambiarModoLibre(_ modo: ModoLibre, en t: Double) {
+        guard workout == nil, modo != modoLibre else { return }
+        if case .pendiente(let p) = modo { pendiente = p }
+        modoLibre = modo
+        inicioModo = motor.tiempoActivo
+        potenciasRecientes = []
+        avisos.reiniciar(en: t)
     }
 
     // MARK: Acciones
@@ -139,6 +199,7 @@ public struct SesionEntreno: Sendable {
 
     /// Lo que piden los mandos (o los botones de la pantalla).
     public mutating func accion(_ accion: AccionMando, en t: Double) {
+        if let libre, ajustarLibre(libre, accion) { return }
         switch accion {
         case .pausa:
             motor.alternarPausa(en: t)
@@ -166,6 +227,30 @@ public struct SesionEntreno: Sendable {
         }
     }
 
+    /// En rodaje libre: con vatios, +/− cambian 10 W e Y/Z 5 W; si no, Y/Z (y +/− sin marchas) cambian la
+    /// pendiente medio punto. Devuelve `false` si la acción no es de esas (o son marchas).
+    private mutating func ajustarLibre(_ libre: ModoLibre, _ accion: AccionMando) -> Bool {
+        let sube: Bool
+        switch accion {
+        case .intensidadMas, .marchaMas: sube = true
+        case .intensidadMenos, .marchaMenos: sube = false
+        default: return false
+        }
+        let esMarcha = accion == .marchaMas || accion == .marchaMenos
+        if case .vatios = libre {
+            let paso = esMarcha ? 10 : 5
+            modoLibre = sube ? libre.subir(paso) : libre.bajar(paso)
+            return true
+        }
+        if esMarcha && usaMarchas { return false }
+        pendiente = ModoLibre.pendientes.limitar(pendiente + (sube ? 0.5 : -0.5))
+        if case .pendiente = libre { modoLibre = .pendiente(pendiente) }
+        return true
+    }
+
+    /// Segundos de la media de potencia en «mantener zona».
+    public static let segundosMediaZona = 10
+
     /// Cuánto dura el silencio de los avisos.
     public static let segundosSilencio: Double = 600
 
@@ -178,10 +263,14 @@ public struct SesionEntreno: Sendable {
     /// Avanza hasta `t`: muestras nuevas, objetivo para el rodillo si cambia y sonidos.
     public mutating func avanzar(hasta t: Double) -> PasoSesion {
         var paso = PasoSesion()
-        motor.objetivo = erg?.objetivo(en: tiempoEntreno)
+        motor.objetivo = vatiosFijos
         motor.marcha = usaMarchas ? marchas?.numero : nil
-        motor.pendiente = usaMarchas ? pendiente : nil
+        motor.pendiente = vatiosFijos == nil && (usaMarchas || libre != nil) ? pendiente : nil
         paso.muestras = motor.avanzar(hasta: t)
+        potenciasRecientes += paso.muestras.map { $0.potencia ?? 0 }
+        if potenciasRecientes.count > Self.segundosMediaZona {
+            potenciasRecientes.removeFirst(potenciasRecientes.count - Self.segundosMediaZona)
+        }
 
         let activo = motor.estado == .rodando || motor.estado == .pausada(.automatica)
         if activo {
@@ -223,6 +312,26 @@ public struct SesionEntreno: Sendable {
     /// Lo que mira el motor de avisos: la última muestra y lo que pide el tramo de ahora.
     private func lectura(_ m: Muestra) -> LecturaAvisos {
         var l = LecturaAvisos(potencia: m.potencia, cadencia: m.cadencia, pulso: m.pulso, objetivo: m.objetivo)
+        if let libre {
+            l.segundosEnTramo = motor.tiempoActivo - inicioModo
+            switch libre {
+            case .zonaPotencia(let z):
+                l.mantenerZona = true
+                l.zonaPotencia = "Z\(z)"
+                l.rangoPotencia = TablaZonas.rangoPotencia(zona: z, ftp: ftp, limites: limitesPotencia)
+                if !potenciasRecientes.isEmpty {
+                    l.potencia = potenciasRecientes.reduce(0, +) / potenciasRecientes.count
+                }
+            case .zonaPulso(let z):
+                l.mantenerZona = true
+                l.zonaPulso = "Z\(z)"
+                l.rangoPulso = TablaZonas.rangoPulso(zona: z, fcMax: fcMax, limites: limitesPulso)
+                l.segundosEnBloquePulso = l.segundosEnTramo
+            case .pendiente, .vatios:
+                break
+            }
+            return l
+        }
         guard let s = progreso?.segment else { return l }  // rodaje libre o entreno ya acabado
         let g = guia(s)
         l.rangoCadencia = g.rangoCadencia

@@ -149,6 +149,7 @@ final class Entorno {
             workout: workout, ftp: perfil?.ftp ?? 185, fcMax: perfil?.fcMax,
             limitesPotencia: perfil?.limitesZonasPotencia ?? [0.55, 0.75, 0.90, 1.05, 1.20, 1.50],
             limitesPulso: perfil?.limitesZonasPulso ?? [0.60, 0.70, 0.80, 0.90], marchas: marchas, fisica: fisica,
+            modoLibre: preferencias.modoLibre,
             carpeta: carpetaSesiones, reloj: reloj,
             aplicar: { [weak self] objetivo in
                 switch objetivo {
