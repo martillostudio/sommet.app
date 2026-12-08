@@ -103,6 +103,7 @@ private struct SinSesion: View {
 private struct Preparada: View {
     @Environment(Entorno.self) private var entorno
     let rodaje: RodajeEnCurso
+    @State private var oferta: OfertaCansado?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Espacio.e6) {
@@ -138,17 +139,50 @@ private struct Preparada: View {
             } else {
                 SelectorModoLibre(rodaje: rodaje)
             }
-            VStack(alignment: .leading, spacing: Espacio.e3) {
-                Text("¿Cómo vienes?").estilo(.titulo).foregroundStyle(Paleta.texto)
-                HStack(spacing: Espacio.e3) {
-                    ForEach(ComoVienes.allCases, id: \.self) { c in
-                        Button(c.nombre) { rodaje.empezar(comoVienes: c) }.buttonStyle(.primario)
+            if let oferta {
+                VStack(alignment: .leading, spacing: Espacio.e3) {
+                    Text(oferta.texto).estilo(.texto).foregroundStyle(Paleta.texto)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: Espacio.e3) {
+                        Button("Hacer Z2 60'") { entorno.empezarVersionSuave(oferta) }.buttonStyle(.primario)
+                        Button("Seguir con lo previsto") { rodaje.empezar(comoVienes: .cansado) }
+                            .buttonStyle(.secundario)
+                        Spacer()
+                        Button("Volver") { self.oferta = nil }.buttonStyle(.secundario)
                     }
-                    Button("Empezar sin decir") { rodaje.empezar() }.buttonStyle(.secundario)
-                    Spacer()
-                    Button("Cambiar de entreno") { entorno.descartarRodaje() }.buttonStyle(.secundario)
                 }
+            } else {
+                ComoVienesBotones(rodaje: rodaje, oferta: $oferta)
             }
+        }
+    }
+}
+
+/// «¿Cómo vienes?»: si vienes cansado a una sesión que no es suave, antes de empezar se ofrece la versión suave.
+private struct ComoVienesBotones: View {
+    @Environment(Entorno.self) private var entorno
+    let rodaje: RodajeEnCurso
+    @Binding var oferta: OfertaCansado?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Espacio.e3) {
+            Text("¿Cómo vienes?").estilo(.titulo).foregroundStyle(Paleta.texto)
+            HStack(spacing: Espacio.e3) {
+                ForEach(ComoVienes.allCases, id: \.self) { c in
+                    Button(c.nombre) { contestar(c) }.buttonStyle(.primario)
+                }
+                Button("Empezar sin decir") { rodaje.empezar() }.buttonStyle(.secundario)
+                Spacer()
+                Button("Cambiar de entreno") { entorno.descartarRodaje() }.buttonStyle(.secundario)
+            }
+        }
+    }
+
+    private func contestar(_ c: ComoVienes) {
+        if c == .cansado, let id = rodaje.workout?.id, let o = ReglasPlan.ofertaSiCansado(id) {
+            oferta = o
+        } else {
+            rodaje.empezar(comoVienes: c)
         }
     }
 }

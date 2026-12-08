@@ -313,6 +313,14 @@ final class Entorno {
         }
     }
 
+    /// «Cansado» y aceptas la versión suave: cambia el entreno preparado y empieza.
+    func empezarVersionSuave(_ oferta: OfertaCansado) {
+        guard let suave = Workout.library.first(where: { $0.id == oferta.alternativa }) else { return }
+        prepararRodaje(suave)
+        rodaje?.empezar(comoVienes: .cansado)
+        log.notice("Vienes cansado: cambia a «\(suave.name, privacy: .public)»")
+    }
+
     func descartarRodaje() {
         rodaje?.descartar()
         rodaje = nil

@@ -243,8 +243,21 @@ public enum ReglasPlan {
         return [
             AjustePlan(
                 regla: "cansado", cambio: .ofrecer(fecha: hoy.fecha, en: hoy.workoutID, alternativa: sustitutoSuave),
-                texto: "Dijiste que venías cansado: te propongo Z2 60' en vez de \(nombre(hoy.workoutID)).")
+                texto: textoCansado(hoy.workoutID))
         ]
+    }
+
+    /// Lo que se ofrece al contestar «Cansado» antes de empezar un entreno de la biblioteca que no es suave.
+    /// Decide el usuario: hacer la alternativa o seguir con lo que tenía.
+    public static func ofertaSiCansado(_ workoutID: String) -> OfertaCansado? {
+        guard Workout.library.contains(where: { $0.id == workoutID }), IntensidadPlan.de(workoutID) > .suave else {
+            return nil
+        }
+        return OfertaCansado(alternativa: sustitutoSuave, texto: textoCansado(workoutID))
+    }
+
+    static func textoCansado(_ workoutID: String) -> String {
+        "Dijiste que venías cansado: te propongo Z2 60' en vez de \(nombre(workoutID))."
     }
 
     /// Esfuerzo 9–10 en una sesión suave o moderada → revisar el FTP.
@@ -296,5 +309,16 @@ public enum ReglasPlan {
     /// Si el día es de entreno según la configuración del plan.
     static func esDiaDeEntreno(_ d: Date, semana: SemanaPlanificada, cal: Calendar) -> Bool {
         semana.diasEntreno.contains(cal.component(.weekday, from: d))
+    }
+}
+
+/// La versión suave que se ofrece a quien viene cansado (ver `ReglasPlan.ofertaSiCansado`).
+public struct OfertaCansado: Equatable, Sendable {
+    public let alternativa: String
+    public let texto: String
+
+    public init(alternativa: String, texto: String) {
+        self.alternativa = alternativa
+        self.texto = texto
     }
 }
