@@ -35,6 +35,8 @@ enum CapturaPantallas {
         sesionesDeEjemplo(entorno)
         Task { @MainActor in
             entorno.entrenoDeEjemplo.empezar()
+            // Sin plan elegido (almacén temporal), la semana 4 del invierno para que Hoy y Plan enseñen algo.
+            if entorno.preferencias.inicioPlan == nil { entorno.elegirSemanaDelPlan(4) }
             try? await Task.sleep(for: .seconds(3))
             let pantallas: [(String, AnyView)] = [
                 ("hoy", AnyView(HoyView())),
@@ -63,6 +65,11 @@ enum CapturaPantallas {
             where ["hoy", "plan", "historial", "historial-detalle", "entrenar"].contains(nombre) {
                 capturar("\(nombre)-estrecho", vista, ancho: 390, en: url, entorno: entorno)
             }
+            // El plan de SOMMET (F4.4): como si se hubiera pasado a él esta semana.
+            entorno.pasarAlMotor()
+            capturar("plan-motor", AnyView(PlanView()), ancho: 1000, en: url, entorno: entorno)
+            capturar("hoy-motor", AnyView(HoyView()), ancho: 1000, en: url, entorno: entorno)
+            entorno.volverAlInvierno()
             // El rodaje en marcha (Z2 con el rodillo y la banda simulados), ancho y estrecho como un iPhone.
             if let z2 = Workout.library.first(where: { $0.id == "z2-60" }) {
                 // Las capturas usan un almacén temporal: se le da una FC máxima para que salgan las zonas de pulso.

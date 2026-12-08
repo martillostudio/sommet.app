@@ -39,6 +39,10 @@ public final class Preferencias {
         didSet { defaults.set(inicioPlan?.timeIntervalSince1970, forKey: Clave.inicioPlan) }
     }
     /// Sesiones del plan movidas de día: «s1-Sáb-z2-90» → «Dom» (como en `taylor-zwift`).
+    /// Lunes desde el que manda el motor de plan, si se pasó a él antes de acabar el invierno (F4.4).
+    public var inicioMotor: Date? {
+        didSet { defaults.set(inicioMotor?.timeIntervalSince1970, forKey: Clave.inicioMotor) }
+    }
     public var sesionesMovidas: [String: String] {
         didSet { defaults.set(sesionesMovidas, forKey: Clave.movidas) }
     }
@@ -81,6 +85,7 @@ public final class Preferencias {
         static let sonidos = "sonidos"
         static let inicioPlan = "inicioPlan"
         static let movidas = "sesionesMovidas"
+        static let inicioMotor = "inicioMotor"
         static let avisoDiario = "avisoDiario"
         static let minutoAviso = "minutoAviso"
         static let resumen = "resumenSemanal"
@@ -102,6 +107,7 @@ public final class Preferencias {
         primeraConfiguracionHecha = defaults.bool(forKey: Clave.primera)
         sonidos = defaults.object(forKey: Clave.sonidos) as? Bool ?? true
         inicioPlan = (defaults.object(forKey: Clave.inicioPlan) as? Double).map(Date.init(timeIntervalSince1970:))
+        inicioMotor = (defaults.object(forKey: Clave.inicioMotor) as? Double).map(Date.init(timeIntervalSince1970:))
         sesionesMovidas = defaults.dictionary(forKey: Clave.movidas) as? [String: String] ?? [:]
         avisoDiario = defaults.bool(forKey: Clave.avisoDiario)
         minutoAviso = defaults.object(forKey: Clave.minutoAviso) as? Int ?? 8 * 60

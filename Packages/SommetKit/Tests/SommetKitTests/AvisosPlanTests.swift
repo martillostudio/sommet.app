@@ -18,10 +18,17 @@ struct AvisosPlanTests {
     /// El plan de invierno empezó el lunes 16-nov: el lunes 30-nov empieza la semana 3.
     var inicio: Date { cal.date(from: DateComponents(year: 2026, month: 11, day: 16)) ?? .distantPast }
 
+    func plan(_ inicio: Date) -> PlanActivo {
+        guard let p = PlanActivo.elegir(inicioInvierno: inicio, inicioMotor: nil, hoy: fecha(2), calendario: cal) else {
+            fatalError("sin plan")
+        }
+        return p
+    }
+
     @Test("Diarios: uno por cada día con sesión de los próximos 7, a la hora elegida, con el entreno y los vatios")
     func diarios() throws {
         let avisos = AvisosPlan.diarios(
-            plan: .winter, inicio: inicio, desde: fecha(2, 7), dias: 7, hora: 8, minuto: 30, ftp: 185, calendario: cal)
+            plan: plan(inicio), desde: fecha(2, 7), dias: 7, hora: 8, minuto: 30, ftp: 185, calendario: cal)
         #expect(!avisos.isEmpty)
         #expect(
             avisos.allSatisfy {
@@ -39,9 +46,9 @@ struct AvisosPlanTests {
     @Test("Si hoy ya pasó la hora, el de hoy no se programa")
     func yaPaso() {
         let antes = AvisosPlan.diarios(
-            plan: .winter, inicio: inicio, desde: fecha(2, 7), hora: 8, minuto: 0, ftp: 185, calendario: cal)
+            plan: plan(inicio), desde: fecha(2, 7), hora: 8, minuto: 0, ftp: 185, calendario: cal)
         let despues = AvisosPlan.diarios(
-            plan: .winter, inicio: inicio, desde: fecha(2, 9), hora: 8, minuto: 0, ftp: 185, calendario: cal)
+            plan: plan(inicio), desde: fecha(2, 9), hora: 8, minuto: 0, ftp: 185, calendario: cal)
         #expect(antes.count >= despues.count)
         #expect(!despues.contains { cal.isDate($0.fecha, inSameDayAs: fecha(2)) })
     }
@@ -51,7 +58,7 @@ struct AvisosPlanTests {
         let lejos = cal.date(from: DateComponents(year: 2030, month: 1, day: 1)) ?? .distantFuture
         #expect(
             AvisosPlan.diarios(
-                plan: .winter, inicio: lejos, desde: fecha(2, 7), hora: 8, minuto: 0, ftp: 185, calendario: cal
+                plan: plan(lejos), desde: fecha(2, 7), hora: 8, minuto: 0, ftp: 185, calendario: cal
             ).isEmpty)
     }
 

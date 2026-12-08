@@ -119,20 +119,55 @@ final class Entorno {
 
     // MARK: Plan
 
-    /// Lo que toca hoy en el plan de invierno (`nil` si no se sabe en qué semana estás).
-    var planDeHoy: PlanDelDia? {
-        guard let inicio = preferencias.inicioPlan else { return nil }
-        return TrainingPlan.winter.plan(on: .now, start: inicio, moved: preferencias.sesionesMovidas)
-    }
+    /// El plan que manda (invierno o motor, F4.4), con las reglas aplicadas a esta semana. Se rehace al
+    /// cambiar la forma, al guardar una sesión y al cambiar el plan.
+    private(set) var planActivo: PlanActivo?
 
+    /// Semana del plan de invierno en que estás (`nil` si no se sabe o ya terminó).
     var semanaDelPlan: Int? {
-        preferencias.inicioPlan.flatMap { TrainingPlan.winter.weekNumber(on: .now, start: $0) }
+        preferencias.inicioPlan.flatMap { TrainingPlan.winter.weekNumber(on: reloj.date, start: $0) }
     }
 
     func elegirSemanaDelPlan(_ semana: Int) {
         let n = min(max(semana, 1), TrainingPlan.winter.weeks.count)
-        preferencias.inicioPlan = TrainingPlan.start(forWeek: n, on: .now)
+        preferencias.inicioPlan = TrainingPlan.start(forWeek: n, on: reloj.date)
+        planCambiado()
+    }
+
+    /// Pasa al plan de SOMMET desde el lunes de esta semana, sin esperar a que acabe el invierno.
+    func pasarAlMotor() {
+        preferencias.inicioMotor = TrainingPlan.monday(onOrBefore: reloj.date)
+        planCambiado()
+    }
+
+    /// Vuelve al plan de invierno (si aún no ha terminado); el motor seguirá al acabarlo.
+    func volverAlInvierno() {
+        preferencias.inicioMotor = nil
+        planCambiado()
+    }
+
+    private func planCambiado() {
+        actualizarPlan()
         publicarPlanSiCambia()
+        reprogramarAvisos()
+    }
+
+    /// Rehace el plan activo con lo hecho en las dos últimas semanas, las salidas y la forma de hoy.
+    func actualizarPlan() {
+        let hoy = reloj.date
+        let calendario = Calendar.current
+        let desde = calendario.date(byAdding: .day, value: -60, to: hoy) ?? hoy
+        let contexto = contenedor.mainContext
+        let sesiones = ((try? RepositorioSesiones(context: contexto).entre(desde, y: hoy)) ?? []).map {
+            (fecha: $0.fecha, nombre: $0.nombre, esfuerzo: $0.esfuerzo)
+        }
+        let salidas = ((try? RepositorioSalidas(context: contexto).todas()) ?? []).filter { $0.fecha >= desde }.map {
+            SituacionPlan.Salida(fecha: $0.fecha, segundos: $0.duracionSegundos, tss: $0.tss ?? 0)
+        }
+        let situacion = SituacionPlan.desde(hoy: hoy, tsb: forma.last?.tsb, sesiones: sesiones, salidas: salidas)
+        planActivo = PlanActivo.elegir(
+            inicioInvierno: preferencias.inicioPlan, movidas: preferencias.sesionesMovidas,
+            inicioMotor: preferencias.inicioMotor, hoy: hoy, situacion: situacion)
     }
 
     /// Último resultado de mandar el plan al calendario de intervals.icu (para Ajustes).
@@ -163,18 +198,18 @@ final class Entorno {
     /// última vez (cambian al entrar sesiones nuevas en la ventana). Se llama al abrir, cada 6 horas y al
     /// cambiar el plan.
     func publicarPlanSiCambia() {
-        guard preferencias.planAlCalendario, !esTemporal, let inicio = preferencias.inicioPlan,
+        guard preferencias.planAlCalendario, !esTemporal, let plan = planActivo,
             let clave = Llavero.leer(cuenta: Self.cuentaIntervals), !clave.isEmpty
         else { return }
-        let plan = TrainingPlan.winter
-        let eventos = plan.eventos(inicio: inicio, movidas: preferencias.sesionesMovidas, desde: reloj.date)
+        let eventos = plan.eventos(desde: reloj.date)
         let firma = EventoPlan.firma(eventos)
         guard firma != preferencias.firmaPlanCalendario else { return }
         let desde = reloj.date
         let log = self.log
         Task { [weak self] in
             do {
-                let n = try await ConectorIntervals(clave: clave).publicarPlan(eventos, planID: plan.id, desde: desde)
+                let n = try await ConectorIntervals(clave: clave).publicarPlan(
+                    eventos, planID: TrainingPlan.winter.id, desde: desde)
                 self?.preferencias.firmaPlanCalendario = firma
                 self?.estadoPlanCalendario =
                     n == 0
@@ -336,22 +371,22 @@ final class Entorno {
         let ahora = reloj.date
         var avisos: [AvisoProgramado] = []
         let ftp = (try? RepositorioPerfil(context: contenedor.mainContext).perfil().ftp) ?? 185
-        if preferencias.avisoDiario, let inicio = preferencias.inicioPlan {
+        if preferencias.avisoDiario, let plan = planActivo {
             avisos += AvisosPlan.diarios(
-                plan: .winter, inicio: inicio, movidas: preferencias.sesionesMovidas, desde: ahora,
-                hora: preferencias.minutoAviso / 60, minuto: preferencias.minutoAviso % 60, ftp: ftp)
+                plan: plan, desde: ahora, hora: preferencias.minutoAviso / 60, minuto: preferencias.minutoAviso % 60,
+                ftp: ftp)
         }
         if preferencias.resumenSemanal {
             let lunes = TrainingPlan.monday(onOrBefore: ahora)
             let hechas = (try? RepositorioSesiones(context: contenedor.mainContext).entre(lunes, y: ahora)) ?? []
-            let semana = planDeHoy?.week
-            let siguiente = semana.flatMap {
-                TrainingPlan.winter.week($0.number + 1, moved: preferencias.sesionesMovidas)
+            let semana = planActivo?.semana(en: ahora)
+            let siguiente = Calendar.current.date(byAdding: .day, value: 7, to: ahora).flatMap {
+                planActivo?.semana(en: $0)
             }
             if let resumen = AvisosPlan.resumenSemanal(
-                ahora: ahora, hechas: hechas.count, previstas: semana?.sessions.filter { $0.workout != nil }.count ?? 0,
+                ahora: ahora, hechas: hechas.count, previstas: semana?.sesiones.filter { $0.workout != nil }.count ?? 0,
                 tss: hechas.compactMap(\.tss).reduce(0, +), forma: forma.last?.forma,
-                siguiente: siguiente.map { "Semana \($0.number) · \($0.block) · \($0.focus)" })
+                siguiente: siguiente.map { "Semana \($0.numero) · \($0.titulo)" })
             {
                 avisos.append(resumen)
             }
@@ -368,6 +403,7 @@ final class Entorno {
     /// Recalcula la forma de los últimos 42 días con todo lo que hay en la app.
     func actualizarForma() {
         forma = serieForma(dias: 42)
+        actualizarPlan()
     }
 
     /// Forma (CTL, ATL, TSB) de los últimos `dias` días hasta hoy, con las sesiones de la app y las salidas de fuera.

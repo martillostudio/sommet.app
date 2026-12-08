@@ -130,8 +130,8 @@ public struct ConectorIntervals: ConectorSubida {
 
     /// Pone en el calendario de intervals.icu las sesiones del plan de `dias` días desde `desde` (y de
     /// ahí, con «Upload planned workouts» activado allí, en Garmin Connect y el Edge). Antes borra, en
-    /// esos días, los entrenos que puso SOMMET o `taylor-zwift` para el mismo plan (nada más), así que
-    /// se puede repetir sin duplicar. Devuelve cuántas sesiones creó.
+    /// esos días, los entrenos que puso SOMMET (de cualquier plan) o `taylor-zwift` para el plan
+    /// `planID` (nada más), así que se puede repetir sin duplicar. Devuelve cuántas sesiones creó.
     @discardableResult
     public func publicarPlan(
         _ eventos: [EventoPlan], planID: String, desde: Date, dias: Int = 7, calendario: Calendar = .current
@@ -153,7 +153,9 @@ public struct ConectorIntervals: ConectorSubida {
         ]
         var lista = URLRequest(url: componentes.url ?? URL(fileURLWithPath: "/"))
         lista.setValue(autorizacion, forHTTPHeaderField: "Authorization")
-        let prefijos = [TrainingPlan.prefijoSommet, TrainingPlan.prefijoTaylor].map { "\($0)\(planID)-" }
+        // Todo lo que puso SOMMET (de cualquier plan: al pasar del invierno al motor también se cambia)
+        // y lo que puso taylor-zwift para el plan de invierno.
+        let prefijos = [TrainingPlan.prefijoSommet, "\(TrainingPlan.prefijoTaylor)\(planID)-"]
         let existentes = ((try? JSONSerialization.jsonObject(with: try await enviar(lista))) as? [[String: Any]]) ?? []
         let viejos = existentes.filter { e in
             guard let externo = e["external_id"] as? String else { return false }

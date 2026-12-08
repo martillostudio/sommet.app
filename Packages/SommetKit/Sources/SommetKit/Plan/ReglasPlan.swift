@@ -52,6 +52,24 @@ public struct SituacionPlan: Equatable, Sendable {
     }
 }
 
+extension SituacionPlan {
+    /// La situación a partir de lo guardado: cada sesión (fecha, nombre y esfuerzo) se reconoce por el
+    /// nombre de su entreno de la biblioteca, y el último test es la última sesión que fue un test de FTP.
+    public static func desde(
+        hoy: Date, tsb: Double?, sesiones: [(fecha: Date, nombre: String, esfuerzo: Int?)], salidas: [Salida],
+        vieneCansado: Bool = false
+    ) -> SituacionPlan {
+        let hechas = sesiones.map { s in
+            Hecha(fecha: s.fecha, workoutID: Workout.library.first { $0.name == s.nombre }?.id, esfuerzo: s.esfuerzo)
+        }
+        let ultimoTest = hechas.filter {
+            $0.workoutID.flatMap { id in Workout.library.first { $0.id == id }?.ftpTest } != nil
+        }.map(\.fecha).max()
+        return SituacionPlan(
+            hoy: hoy, tsb: tsb, hechas: hechas, salidas: salidas, vieneCansado: vieneCansado, ultimoTest: ultimoTest)
+    }
+}
+
 /// Un cambio en la semana.
 public enum CambioPlan: Equatable, Sendable {
     /// Cambia el entreno de un día por otro.

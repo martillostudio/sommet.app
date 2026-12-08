@@ -33,6 +33,8 @@ struct PlanIntervalsTests {
     static let existentes = """
         [{"id": 11, "external_id": "sommet-invierno-16-s3-Mar-tempo-3x10"},
          {"id": 12, "external_id": "taylorzwift-invierno-16-s3-Dom-z2-120"},
+         {"id": 15, "external_id": "sommet-motor-s1-Mar-tempo-3x10"},
+         {"id": 16, "external_id": "taylorzwift-otro-plan-s1"},
          {"id": 13, "name": "Puesta a mano"},
          {"id": 14, "external_id": "otra-app-1"}]
         """
@@ -43,7 +45,7 @@ struct PlanIntervalsTests {
         return s
     }
 
-    @Test("Lista los entrenos de esos días, borra solo los del plan (SOMMET o taylor-zwift) y crea los nuevos")
+    @Test("Lista los entrenos de esos días, borra los de SOMMET y los de taylor-zwift de ese plan, y crea los nuevos")
     func publicar() async throws {
         let s = servidor()
         let c = ConectorIntervals(clave: "k", cliente: s)
@@ -64,7 +66,7 @@ struct PlanIntervalsTests {
         #expect(borrar.httpMethod == "PUT")
         let ids = try #require(
             try JSONSerialization.jsonObject(with: borrar.httpBody ?? Data()) as? [[String: Any]])
-        #expect(ids.compactMap { ($0["id"] as? NSNumber)?.intValue } == [11, 12])
+        #expect(ids.compactMap { ($0["id"] as? NSNumber)?.intValue } == [11, 12, 15])
 
         let crear = s.peticiones[2]
         #expect(crear.url?.path == "/api/v1/athlete/0/events/bulk")

@@ -11,28 +11,39 @@ struct HoyView: View {
     @Query private var perfiles: [Perfil]
 
     var body: some View {
-        let plan = entorno.planDeHoy
+        let hoy = Date.now
+        let plan = entorno.planActivo
+        let semana = plan?.semana(en: hoy)
         Pantalla("Hoy") {
             ForEach(entorno.sesionesAMedias, id: \.url) { sesion in
                 SesionAMedias(sesion: sesion)
             }
 
-            if let plan {
-                Text("Semana \(plan.week.number) · \(plan.week.block) · \(plan.week.focus)")
+            if let plan, let semana {
+                Text("Semana \(semana.numero) · \(semana.titulo) · \(semana.foco)")
                     .estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
-                if let sesion = plan.session {
+                // Lo que han cambiado las reglas hoy, con su porqué.
+                ForEach(
+                    Array(
+                        semana.ajustes.filter { Self.esDeHoy($0, hoy) }.map(\.texto).enumerated()), id: \.offset
+                ) { _, texto in
+                    Aviso(texto)
+                }
+                if let sesion = plan.sesion(en: hoy) {
                     SesionDelPlan(sesion: sesion, perfil: perfiles.first, empezar: empezar)
                 } else {
                     VStack(alignment: .leading, spacing: Espacio.e2) {
                         Text("Hoy descansas").estilo(.titulo).foregroundStyle(Paleta.texto)
-                        if let siguiente = plan.next {
+                        if let siguiente = plan.siguiente(despuesDe: hoy) {
                             Text(
-                                "Lo siguiente: \(siguiente.workout?.name ?? siguiente.note) el \(siguiente.day.lowercased())."
+                                "Lo siguiente: \(siguiente.workout?.name ?? siguiente.nota) el \(siguiente.fecha.formatted(.dateTime.weekday(.wide)))."
                             )
                             .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
                         }
                     }
                 }
+            } else if plan != nil {
+                Aviso("El plan aún no ha empezado. Mira en Plan cuándo empieza.")
             } else {
                 Aviso("Aún no sabemos en qué semana del plan estás. Elígela en Plan.")
             }
@@ -54,6 +65,16 @@ struct HoyView: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Un ajuste que toca a hoy (o que no tiene día, como revisar el FTP).
+    static func esDeHoy(_ a: AjustePlan, _ hoy: Date) -> Bool {
+        let cal = Calendar.current
+        switch a.cambio {
+        case .cambiar(let f, _, _), .quitar(let f, _), .ofrecer(let f, _, _): return cal.isDate(f, inSameDayAs: hoy)
+        case .mover(let de, let a, _): return cal.isDate(de, inSameDayAs: hoy) || cal.isDate(a, inSameDayAs: hoy)
+        case .revisarFTP: return true
         }
     }
 
@@ -97,7 +118,7 @@ private struct FormaHoy: View {
 
 /// El entreno que toca: duración, perfil, vatios con tu FTP, cadencias y «Empezar».
 private struct SesionDelPlan: View {
-    let sesion: PlanSession
+    let sesion: SesionDelDia
     let perfil: Perfil?
     let empezar: (Workout) -> Void
 
@@ -125,8 +146,8 @@ private struct SesionDelPlan: View {
                     .frame(height: 72)
                     Text(w.summary).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
                         .fixedSize(horizontal: false, vertical: true)
-                    if !sesion.note.isEmpty {
-                        Text(sesion.note).estilo(.texto).foregroundStyle(Paleta.texto)
+                    if !sesion.nota.isEmpty {
+                        Text(sesion.nota).estilo(.texto).foregroundStyle(Paleta.texto)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     VStack(alignment: .leading, spacing: Espacio.e1) {
@@ -141,7 +162,7 @@ private struct SesionDelPlan: View {
         } else {
             VStack(alignment: .leading, spacing: Espacio.e2) {
                 Text("Salida en exterior").estilo(.titulo).foregroundStyle(Paleta.texto)
-                Text(sesion.note).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
+                Text(sesion.nota).estilo(.texto).foregroundStyle(Paleta.textoSecundario)
             }
         }
     }
