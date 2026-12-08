@@ -30,6 +30,7 @@ CACHE = os.path.join(RAIZ, "build", "dem")
 ENRUTADOR = "https://routing.openstreetmap.de/routed-car/route/v1/driving/{}?overview=full&geometries=geojson"
 DEM = "https://copernicus-dem-30m.s3.amazonaws.com/{0}/{0}.tif"
 PASO = 10.0
+SUAVIZADO = 250  # metros de media sobre la altitud del modelo
 RADIO_TIERRA = 6_371_008.8
 
 ATRIBUCION = (
@@ -278,7 +279,10 @@ def main(ids):
     for p in puertos:
         print(f"{p['nombre']} {p['vertiente']}", flush=True)
         puntos = remuestrear(trazado(p), PASO)
-        altitudes = [tesela(lat, lon).altitud(lat, lon) for lat, lon in puntos]
+        # El modelo de 30 m mide árboles y paredes de desfiladero junto a la carretera: rampas falsas de
+        # 50–100 m al 16–27 %. Una media de 250 m las quita y deja las de verdad (Angliru, máx. ~22 %).
+        crudas = [tesela(lat, lon).altitud(lat, lon) for lat, lon in puntos]
+        altitudes = media(crudas, int(SUAVIZADO / PASO))
         with open(os.path.join(SALIDA, p["id"] + ".gpx"), "w", encoding="utf-8") as f:
             f.write(gpx(p, puntos, altitudes))
         distancia, desnivel, media_total, maxima = resumen(puntos, altitudes)

@@ -5,8 +5,84 @@
       "id": "angliru-riosa",
       "nombre": "Angliru",
       "vertiente": "desde La Vega (Riosa)",
-      "inicio": [43.2307427, -5.8820141],
-      "cima": [43.2256877, -5.9380347],
+      "inicio": [
+        43.2307427,
+        -5.8820141
+      ],
+      "cima": [
+        43.2256877,
+        -5.9380347
+      ],
+      "via": []
+    },
+    {
+      "id": "lagos-covadonga",
+      "nombre": "Lagos de Covadonga",
+      "vertiente": "desde Covadonga",
+      "inicio": [
+        43.308079,
+        -5.05145
+      ],
+      "cima": [
+        43.2674728,
+        -4.9809593
+      ],
+      "via": []
+    },
+    {
+      "id": "tourmalet-luz",
+      "nombre": "Tourmalet",
+      "vertiente": "desde Luz-Saint-Sauveur",
+      "inicio": [
+        42.8721142,
+        -0.0043418
+      ],
+      "cima": [
+        42.9083884,
+        0.145297
+      ],
+      "via": []
+    },
+    {
+      "id": "alpe-huez-bourg",
+      "nombre": "Alpe d'Huez",
+      "vertiente": "desde Le Bourg-d'Oisans",
+      "inicio": [
+        45.064666,
+        6.039587
+      ],
+      "cima": [
+        45.092,
+        6.07
+      ],
+      "via": []
+    },
+    {
+      "id": "ventoux-bedoin",
+      "nombre": "Mont Ventoux",
+      "vertiente": "desde Bédoin",
+      "inicio": [
+        44.1240383,
+        5.1806559
+      ],
+      "cima": [
+        44.1739649,
+        5.2783976
+      ],
+      "via": []
+    },
+    {
+      "id": "stelvio-prato",
+      "nombre": "Stelvio",
+      "vertiente": "desde Prato allo Stelvio",
+      "inicio": [
+        46.617086,
+        10.5916619
+      ],
+      "cima": [
+        46.5286176,
+        10.4532056
+      ],
       "via": []
     }
   ]
