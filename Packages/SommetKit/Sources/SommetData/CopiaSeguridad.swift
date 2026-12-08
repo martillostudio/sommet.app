@@ -64,6 +64,8 @@ public struct CopiaSeguridad: Codable, Equatable, Sendable {
         var esfuerzo: Int?
         var notas: String
         var archivoMuestras: String?
+        /// Desde la V2 del esquema; las copias anteriores no lo traen.
+        var entrenoID: String?
         var subidas: [SubidaC]
     }
 
@@ -156,7 +158,7 @@ public enum Copias {
                     potenciaNormalizada: s.potenciaNormalizada, factorIntensidad: s.factorIntensidad, tss: s.tss,
                     fcMedia: s.fcMedia, fcMaxima: s.fcMaxima, cadenciaMedia: s.cadenciaMedia, ftpUsado: s.ftpUsado,
                     sensaciones: s.sensacionesTexto, esfuerzo: s.esfuerzoValor, notas: s.notas,
-                    archivoMuestras: s.archivoMuestras,
+                    archivoMuestras: s.archivoMuestras, entrenoID: s.entrenoID,
                     subidas: (s.subidas ?? []).map {
                         .init(conector: $0.conector, estado: $0.estado, idRemoto: $0.idRemoto)
                     }
@@ -259,6 +261,7 @@ public enum Copias {
             nueva.esfuerzoValor = s.esfuerzo
             nueva.notas = s.notas
             nueva.archivoMuestras = s.archivoMuestras
+            nueva.entrenoID = s.entrenoID
             context.insert(nueva)
             for sub in s.subidas {
                 let subida = SubidaSesion(conector: sub.conector, estado: sub.estado)

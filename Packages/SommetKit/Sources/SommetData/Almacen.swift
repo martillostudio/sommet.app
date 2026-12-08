@@ -8,7 +8,7 @@ public enum Almacen {
     /// La sincronización con iCloud queda apagada hasta tener cuenta de desarrollador de pago.
     @MainActor
     public static func contenedor(enMemoria: Bool = false) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: EsquemaV1.self)
+        let schema = Schema(versionedSchema: PlanMigracion.Actual.self)
         let configuracion = ModelConfiguration(
             "Sommet", schema: schema, isStoredInMemoryOnly: enMemoria, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, migrationPlan: PlanMigracion.self, configurations: configuracion)

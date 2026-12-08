@@ -2,7 +2,7 @@ import Foundation
 import SommetKit
 import SwiftData
 
-extension EsquemaV1.Sesion {
+extension Sesion {
     /// Copia en la sesión las métricas calculadas por SOMMET.
     public func aplicar(_ r: ResumenSesion, ftp: Int) {
         duracionSegundos = Double(r.segundos)
@@ -68,6 +68,7 @@ public struct ImportadorTaylor {
                     limitesZonasPotencia: perfil.limitesZonasPotencia, limitesZonasPulso: perfil.limitesZonasPulso)
                 let sesion = Sesion(fecha: actividad.start)
                 sesion.nombre = actividad.name
+                sesion.entrenoID = Workout.idDeSesion(grabado: actividad.workoutID, nombre: actividad.name)
                 sesion.aplicar(resumen, ftp: actividad.ftp)
                 sesion.archivoMuestras = archivo
                 sesion.notas = "Importada de taylor-zwift."

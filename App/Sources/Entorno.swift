@@ -84,6 +84,14 @@ final class Entorno {
             log.error("No se pudo crear la configuración inicial: \(String(describing: error), privacy: .public)")
         }
 
+        do {
+            let n = try RepositorioSesiones(context: contenedor.mainContext)
+                .completarEntrenoID(carpetaSesiones: carpetaSesiones)
+            if n > 0 { log.notice("Entreno reconocido en \(n) sesiones guardadas antes de la V2") }
+        } catch {
+            log.error("No se pudo completar el entreno de las sesiones: \(String(describing: error), privacy: .public)")
+        }
+
         buscarSesionesAMedias()
         if let carpeta = opciones.carpetaImportarTaylor { importarTaylorAlAbrir(carpeta) }
         configurarCola(clave: temporal ? nil : Llavero.leer(cuenta: Self.cuentaIntervals))
@@ -159,7 +167,7 @@ final class Entorno {
         let desde = calendario.date(byAdding: .day, value: -60, to: hoy) ?? hoy
         let contexto = contenedor.mainContext
         let sesiones = ((try? RepositorioSesiones(context: contexto).entre(desde, y: hoy)) ?? []).map {
-            (fecha: $0.fecha, nombre: $0.nombre, esfuerzo: $0.esfuerzo)
+            (fecha: $0.fecha, nombre: $0.nombre, entrenoID: $0.entrenoID, esfuerzo: $0.esfuerzo)
         }
         let salidas = ((try? RepositorioSalidas(context: contexto).todas()) ?? []).filter { $0.fecha >= desde }.map {
             SituacionPlan.Salida(fecha: $0.fecha, segundos: $0.duracionSegundos, tss: $0.tss ?? 0)
@@ -262,7 +270,8 @@ final class Entorno {
             let archivo = try rodaje.cerrarArchivo()
             let sesion = try RepositorioSesiones(context: contenedor.mainContext).guardarTerminada(
                 nombre: rodaje.nombre, inicio: rodaje.inicio ?? .now, resumen: resumen, ftp: rodaje.ftp,
-                archivo: archivo.lastPathComponent, comoVenias: rodaje.comoVienes, esfuerzo: esfuerzo, notas: notas)
+                archivo: archivo.lastPathComponent, comoVenias: rodaje.comoVienes, esfuerzo: esfuerzo, notas: notas,
+                entrenoID: rodaje.workout?.id)
             log.notice("Sesión guardada: «\(rodaje.nombre, privacy: .public)»")
             actualizarForma()
             reprogramarAvisos()

@@ -4,6 +4,13 @@
 /// estudiados (4×4, 30/15 de Rønnestad, 30/30 de Billat…), escritas aquí desde cero.
 /// Las potencias van en fracción de tu FTP.
 extension Workout {
+    /// El entreno de una sesión guardada: el id que grabó su archivo y, si no lo tiene (sesiones de antes
+    /// de grabarlo, importadas), el del entreno de la biblioteca con ese nombre. `nil` en rutas y rodaje libre.
+    public static func idDeSesion(grabado: String?, nombre: String) -> String? {
+        if let grabado, !grabado.isEmpty { return grabado }
+        return library.first { $0.name == nombre }?.id
+    }
+
     /// Nombre corto para celdas pequeñas (el plan de un vistazo); si no hay, el nombre.
     public var shortName: String { Self.shortNames[id] ?? name }
 

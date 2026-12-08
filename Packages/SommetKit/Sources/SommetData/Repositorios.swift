@@ -93,10 +93,11 @@ public struct RepositorioSesiones {
     @discardableResult
     public func guardarTerminada(
         nombre: String, inicio: Date, resumen: ResumenSesion, ftp: Int, archivo: String, comoVenias: ComoVienes?,
-        esfuerzo: Int?, notas: String
+        esfuerzo: Int?, notas: String, entrenoID: String? = nil
     ) throws -> Sesion {
         let sesion = Sesion(fecha: inicio)
         sesion.nombre = nombre
+        sesion.entrenoID = entrenoID
         sesion.aplicar(resumen, ftp: ftp)
         sesion.archivoMuestras = archivo
         sesion.sensaciones = comoVenias?.sensacion
@@ -104,6 +105,27 @@ public struct RepositorioSesiones {
         sesion.notas = notas.trimmingCharacters(in: .whitespacesAndNewlines)
         try guardar(sesion: sesion)
         return sesion
+    }
+
+    /// Pone `entrenoID` a las sesiones que no lo tienen (las guardadas antes de la V2 del esquema): el id que
+    /// grabó su archivo de muestras o, si no, el del entreno de la biblioteca con ese nombre. Las que no tienen
+    /// entreno (rutas, rodaje libre) se quedan sin él y se vuelven a mirar la próxima vez (es barato: solo
+    /// lee la primera línea del archivo). Devuelve cuántas completó.
+    @discardableResult
+    public func completarEntrenoID(carpetaSesiones: URL) throws -> Int {
+        let sin = try context.fetch(FetchDescriptor<Sesion>(predicate: #Predicate { $0.entrenoID == nil }))
+        var completadas = 0
+        for s in sin {
+            let grabado = s.archivoMuestras.flatMap {
+                try? GrabadorSesion.cabecera(carpetaSesiones.appendingPathComponent($0)).workoutID
+            }
+            if let id = Workout.idDeSesion(grabado: grabado, nombre: s.nombre) {
+                s.entrenoID = id
+                completadas += 1
+            }
+        }
+        if completadas > 0 { try context.save() }
+        return completadas
     }
 
     /// Las `n` más recientes, de la más nueva a la más antigua.

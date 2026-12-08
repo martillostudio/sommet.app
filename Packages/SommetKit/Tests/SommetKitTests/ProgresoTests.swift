@@ -9,11 +9,47 @@ struct ProgresoTests {
 
     static func sesion(
         _ id: String, _ nombre: String, dia: Int, np: Double? = 150, fc: Double? = 130, cadencia: Double? = 88,
-        tss: Double? = 50, duracion: Double = 3600
+        tss: Double? = 50, duracion: Double = 3600, entreno: String? = nil
     ) -> DatosSesion {
         DatosSesion(
             id: id, fecha: Self.dia(dia), nombre: nombre, duracion: duracion, tss: tss, potenciaNormalizada: np,
-            fcMedia: fc, cadenciaMedia: cadencia)
+            fcMedia: fc, cadenciaMedia: cadencia, entrenoID: entreno)
+    }
+
+    @Test("Con id de entreno, la anterior es la del mismo entreno aunque se llame distinto")
+    func anteriorPorEntreno() {
+        let todas = [
+            Self.sesion("a", "Mi Z2", dia: 1, entreno: "guardado-1"),
+            Self.sesion("b", "Z2 60'", dia: 2, entreno: "z2-60"),
+            Self.sesion("c", "Z2 casero", dia: 3, entreno: "guardado-1"),
+            Self.sesion("d", "Mi Z2", dia: 4, entreno: "guardado-2"),
+        ]
+        #expect(Progreso.anterior(a: todas[2], entre: todas)?.id == "a")
+        // Mismo nombre, otro entreno: no se compara.
+        #expect(Progreso.anterior(a: todas[3], entre: todas) == nil)
+    }
+
+    @Test("Una sesión sin id (antigua, ruta) se compara por nombre con las que tampoco tienen id")
+    func anteriorSinId() {
+        let todas = [
+            Self.sesion("a", "Angliru", dia: 1),
+            Self.sesion("b", "Angliru", dia: 2, entreno: "guardado-9"),
+            Self.sesion("c", "Angliru", dia: 3),
+            Self.sesion("d", "Z2 60'", dia: 4),
+            Self.sesion("e", "Z2 60'", dia: 5, entreno: "z2-60"),
+        ]
+        #expect(Progreso.anterior(a: todas[2], entre: todas)?.id == "a")
+        // Con id, una de antes sin id y el mismo nombre también vale (sesiones de antes de guardar el id).
+        #expect(Progreso.anterior(a: todas[4], entre: todas)?.id == "d")
+    }
+
+    @Test("El entreno de una sesión: el de su archivo y, si no lo tiene, el de la biblioteca con ese nombre")
+    func entrenoDeSesion() throws {
+        let tempo = try #require(Workout.library.first { $0.id == "tempo-3x10" })
+        #expect(Workout.idDeSesion(grabado: "guardado-5", nombre: tempo.name) == "guardado-5")
+        #expect(Workout.idDeSesion(grabado: nil, nombre: tempo.name) == "tempo-3x10")
+        #expect(Workout.idDeSesion(grabado: nil, nombre: "Angliru") == nil)
+        #expect(Workout.idDeSesion(grabado: "", nombre: "Rodaje libre") == nil)
     }
 
     @Test("La anterior es la última de antes con el mismo nombre (sin mirar mayúsculas ni espacios)")
