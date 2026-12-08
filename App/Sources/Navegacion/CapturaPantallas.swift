@@ -40,7 +40,9 @@ enum CapturaPantallas {
             try? await Task.sleep(for: .seconds(3))
             let pantallas: [(String, AnyView)] = [
                 ("hoy", AnyView(HoyView())),
-                ("entrenar", AnyView(EntrenarView())),
+                ("entrenar", AnyView(EntrenarView(pestana: .entrenos))),
+                ("entrenar-rutas", AnyView(EntrenarView(pestana: .rutas))),
+                ("entrenar-tests", AnyView(EntrenarView(pestana: .tests))),
                 ("plan", AnyView(PlanView())),
                 ("historial", AnyView(HistorialView())),
                 ("ajustes", AnyView(AjustesView())),
@@ -62,7 +64,7 @@ enum CapturaPantallas {
             }
             // Las de cada día en un iPhone en vertical (F5.4).
             for (nombre, vista) in conDetalle
-            where ["hoy", "plan", "historial", "historial-detalle", "entrenar"].contains(nombre) {
+            where ["hoy", "plan", "historial", "historial-detalle", "entrenar", "entrenar-rutas"].contains(nombre) {
                 capturar("\(nombre)-estrecho", vista, ancho: 390, en: url, entorno: entorno)
             }
             // El plan de SOMMET (F4.4): como si se hubiera pasado a él esta semana.
