@@ -189,6 +189,24 @@ struct RodajeLibreSesionTests {
         #expect(Self.pendiente(t.objetivos.last) != nil)
     }
 
+    @Test("Cambiar de tipo rodando: a pendiente se sigue con la que llevabas; a vatios, el 65 % del FTP")
+    func cambiarTipo() {
+        var t = traza(.zonaPotencia(2))
+        t.sesion.empezar(en: 0)
+        t.pedalear(2)
+        t.sesion.accion(.intensidadMas, en: t.t)
+        t.sesion.accion(.intensidadMas, en: t.t)
+        let llevaba = t.sesion.pendiente
+        #expect(llevaba > 0)
+        t.sesion.cambiarTipoLibre(.pendiente, en: t.t)
+        #expect(t.sesion.modoLibre == .pendiente(llevaba))
+        t.sesion.cambiarTipoLibre(.vatios, en: t.t)
+        #expect(t.sesion.modoLibre == .vatios(130))
+        // El mismo tipo no cambia nada.
+        t.sesion.cambiarTipoLibre(.vatios, en: t.t)
+        #expect(t.sesion.modoLibre == .vatios(130))
+    }
+
     @Test("Con entreno, el modo libre no cuenta")
     func conEntreno() {
         let workout = Workout(

@@ -332,6 +332,20 @@ private struct Rodando: View {
                 .frame(height: 110)
             }
 
+            if let libre = sesion.libre {
+                // Rodaje libre: se puede cambiar de modo sin parar; el valor se mueve con los mandos.
+                SelectorOpciones(
+                    ModoLibre.Tipo.allCases.map { ($0, $0.nombre) },
+                    seleccion: Binding(
+                        get: { libre.tipo },
+                        set: {
+                            rodaje.cambiarTipoLibre($0)
+                            entorno.preferencias.modoLibre = rodaje.sesion.modoLibre
+                        })
+                )
+                .frame(maxWidth: 560)
+            }
+
             // En estrecho, los mandos en dos filas para que no se aplasten.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Espacio.e3) {

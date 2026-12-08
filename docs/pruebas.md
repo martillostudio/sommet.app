@@ -84,6 +84,7 @@ Lo que falta probar a mano para cerrar la **Fase 2** (y lo adelantado de la Fase
 - [ ] **Vatios** 150 W: el rodillo los mantiene aunque cambies de cadencia; + y − cambian 10 W, Y y Z 5 W.
 - [ ] **Zona de potencia** Z2: rueda dentro y no sale nada; aprieta fuerte unos 20 s y sale «Por encima de Z2…»; se va al volver.
 - [ ] **Zona de pulso** Z2 (necesita la FC máxima en el perfil): pasados 2', si subes por encima de la zona 1' sale el aviso.
+- [ ] Rodando en **Zona de potencia**, sube la pendiente con Y y cambia arriba a **Pendiente**: sigue la misma cuesta, sin parar. Cambia a **Vatios**: pasa a ERG al 65 % del FTP. Al volver a abrir un rodaje libre sale el último modo.
 - Pásame: si algún aviso llega tarde o molesta, y si los pasos (0,5 %, 10 W, 5 W) se quedan cortos o largos.
 
 ### Rutas y puertos en SIM · F5.1, F5.2

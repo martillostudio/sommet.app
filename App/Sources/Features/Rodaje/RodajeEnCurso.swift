@@ -141,6 +141,11 @@ final class RodajeEnCurso {
         if fase == .rodando { avanzar() }
     }
 
+    func cambiarTipoLibre(_ tipo: ModoLibre.Tipo) {
+        sesion.cambiarTipoLibre(tipo, en: reloj.now)
+        if fase == .rodando { avanzar() }
+    }
+
     func accion(_ a: AccionMando) {
         guard fase == .rodando else { return }
         sesion.accion(a, en: reloj.now)
