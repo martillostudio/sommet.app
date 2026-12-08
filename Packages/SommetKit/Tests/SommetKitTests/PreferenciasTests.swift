@@ -68,7 +68,10 @@ struct PreferenciasTests {
         let lunes = Date(timeIntervalSince1970: 1_794_783_600)
         p.inicioPlan = lunes
         p.sesionesMovidas = ["s1-Sáb-z2-90": "Dom"]
+        #expect(p.inicioMotor == nil)
+        p.inicioMotor = lunes
         let otra = Preferencias(defaults: d)
+        #expect(otra.inicioMotor == lunes)
         #expect(otra.inicioPlan == lunes)
         #expect(otra.sesionesMovidas == ["s1-Sáb-z2-90": "Dom"])
     }
