@@ -95,6 +95,12 @@ Lo que falta probar a mano para cerrar la **Fase 2** (y lo adelantado de la Fase
 - [ ] Guárdala: en intervals.icu sale como actividad virtual **con el mapa** de la ruta y su altitud.
 - Pásame: si la velocidad o la cuesta se sienten raras (demasiado dura o blanda) y si la inercia (unos 4 s) es mucha o poca.
 
+### Plan de SOMMET · F4.4 (sin rodillo)
+- [ ] Plan: con el invierno sale «Después» con la fecha en que termina. Pulsa «Pasar ya al plan de SOMMET»: semana 1 de Base, sesiones de lunes a viernes, y si el lunes ya pasó sin hacerla, «Ajustes de esta semana» dice adónde se movió.
+- [ ] Hoy enseña la sesión del motor y, si una regla la cambió, el porqué arriba.
+- [ ] «Volver al plan de invierno»: todo como antes. Con «Plan al calendario» activado, intervals.icu cambia esos días en ambos sentidos sin duplicar.
+- Pásame: si el reparto de la semana o algún texto de los ajustes no te convence.
+
 ### Tu primer entreno con SOMMET · F3.4, F3.6, F3.8
 Recomendado: empieza por **Recuperación activa 30'** (suave) y, si va bien, un entreno de series.
 - [ ] Empareja el Kickr, los Click y la banda (Ajustes → Dispositivos) y cierra Zwift y MyWhoosh.
