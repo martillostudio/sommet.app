@@ -40,6 +40,7 @@ public struct RutaCatalogo: Identifiable, Equatable, Sendable {
         self.init(
             id: id, nombre: ruta.nombre, subtitulo: nil, origen: origen, distancia: ruta.distancia,
             desnivel: ruta.desnivelPositivo, altitudMaxima: ruta.altitudMaxima)
+        if ruta.aproximada { subtitulo = ruta.descripcion ?? "Aproximada" }
     }
 
     /// Lo dura que es: índice Fiets.

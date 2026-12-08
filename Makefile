@@ -10,7 +10,7 @@ APP      := $(DERIVED)/Build/Products/Debug/Sommet.app
 PAQUETE  := Packages/SommetKit
 FUENTES  := App/Sources $(PAQUETE)/Package.swift $(PAQUETE)/Sources $(PAQUETE)/Tests
 
-.PHONY: help test comparar-taylor exportar-taylor traer-taylor exportar-fit icono project build build-ios run instalar demo pantallas galeria galeria-png captura capturas logs lint format clean puertos
+.PHONY: help test comparar-taylor exportar-taylor traer-taylor exportar-fit icono project build build-ios run instalar demo pantallas galeria galeria-png captura capturas logs lint format clean puertos rutas-garmin
 
 help:            ## Lista los comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -45,6 +45,10 @@ icono:           ## Regenera el icono de la app (App/Resources/Assets.xcassets) 
 
 puertos:         ## Regenera los perfiles de los puertos (App/Resources/Puertos) desde tools/puertos.json (OpenStreetMap + Copernicus)
 	python3 -I tools/generar-puertos.py
+
+CSV ?= $(HOME)/Desktop/Activities.csv
+rutas-garmin:    ## Rutas aproximadas (perfil inventado) desde el CSV de actividades de Garmin Connect: make rutas-garmin CSV=…
+	python3 -I tools/rutas-desde-garmin-csv.py "$(CSV)" "$(HOME)/Library/Containers/app.sommet.Sommet/Data/Library/Application Support/Rutas"
 
 project:         ## Regenera Sommet.xcodeproj desde project.yml
 	@command -v $(XCODEGEN) >/dev/null 2>&1 || { echo "Falta XcodeGen: brew install xcodegen"; exit 1; }
