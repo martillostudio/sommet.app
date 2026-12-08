@@ -6,11 +6,13 @@ import Testing
 /// CLAUDE.md: modelos compatibles con CloudKit desde el primer día.
 @Suite("Esquema compatible con CloudKit")
 struct EsquemaTests {
-    let schema = Schema(versionedSchema: EsquemaV1.self)
+    let schema = Schema(versionedSchema: PlanMigracion.Actual.self)
 
-    @Test("Versión 1.0.0 con todos los modelos")
+    @Test("Versión 2.0.0 (la que se usa) con todos los modelos")
     func version() {
+        #expect(PlanMigracion.Actual.versionIdentifier == Schema.Version(2, 0, 0))
         #expect(EsquemaV1.versionIdentifier == Schema.Version(1, 0, 0))
+        #expect(schema.entities.first { $0.name == "Sesion" }?.attributes.contains { $0.name == "entrenoID" } == true)
         let nombres = Set(schema.entities.map(\.name))
         for modelo in [
             "Perfil", "Bici", "Desarrollo", "DispositivoRecordado", "Entreno", "Sesion", "SubidaSesion",

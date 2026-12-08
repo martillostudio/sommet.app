@@ -123,6 +123,21 @@ public final class GrabadorSesion {
 
     // MARK: Leer
 
+    /// Solo la cabecera (la primera línea), sin leer las muestras.
+    public static func cabecera(_ url: URL) throws -> CabeceraSesion {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var datos = Data()
+        while let trozo = try handle.read(upToCount: 4096), !trozo.isEmpty {
+            if let fin = trozo.firstIndex(of: 0x0A) {
+                datos.append(trozo[trozo.startIndex..<fin])
+                break
+            }
+            datos.append(trozo)
+        }
+        return try JSONDecoder().decode(CabeceraSesion.self, from: datos)
+    }
+
     /// Lee una sesión. Las líneas que no se entienden (p. ej. una cortada al final) se ignoran.
     public static func leer(_ url: URL) throws -> SesionGrabada {
         let texto = try Data(contentsOf: url)

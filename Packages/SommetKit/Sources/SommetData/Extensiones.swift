@@ -52,7 +52,7 @@ public enum EstadoSubida: String, Sendable {
     case necesitaAccion
 }
 
-extension EsquemaV1.Sesion {
+extension Sesion {
     public var sensaciones: Sensacion? {
         get { sensacionesTexto.flatMap(Sensacion.init(rawValue:)) }
         set { sensacionesTexto = newValue?.rawValue }
@@ -68,7 +68,8 @@ extension EsquemaV1.Sesion {
     public var datos: DatosSesion {
         DatosSesion(
             id: String(describing: persistentModelID), fecha: fecha, nombre: nombre, duracion: duracionSegundos,
-            tss: tss, potenciaNormalizada: potenciaNormalizada, fcMedia: fcMedia, cadenciaMedia: cadenciaMedia)
+            tss: tss, potenciaNormalizada: potenciaNormalizada, fcMedia: fcMedia, cadenciaMedia: cadenciaMedia,
+            entrenoID: entrenoID)
     }
 
     public func estadoSubida(_ conector: Conector) -> EstadoSubida? {
@@ -76,7 +77,7 @@ extension EsquemaV1.Sesion {
     }
 }
 
-extension EsquemaV1.Entreno {
+extension Entreno {
     public convenience init(nombre: String, descripcion: String = "", pasos: [WorkoutStep], origen: String = "usuario")
     {
         self.init(nombre: nombre)
@@ -103,7 +104,7 @@ extension EsquemaV1.Entreno {
     }
 }
 
-extension EsquemaV1.Desarrollo {
+extension Desarrollo {
     public convenience init(_ preset: DrivetrainPreset) {
         self.init(nombre: preset.name, platos: preset.chainrings, pinones: preset.cogs)
         predefinido = preset.id

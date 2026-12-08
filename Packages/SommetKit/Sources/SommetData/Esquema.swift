@@ -5,8 +5,8 @@ import SwiftData
 /// (las vigila `EsquemaTests`): todo opcional o con valor por defecto, relaciones opcionales
 /// con inversa y nada `unique`. Los enumerados se guardan como texto.
 ///
-/// Para cambiar un modelo: copia este archivo como `EsquemaV2`, cambia allí y añade la etapa
-/// en `PlanMigracion`. Nunca edites un esquema que ya se haya usado de verdad.
+/// Congelada: se usó de verdad hasta el 8-dic-2026. La versión en uso es `EsquemaV2` (`EsquemaV2.swift`);
+/// esta se queda para migrar los datos guardados con ella. No la edites.
 public enum EsquemaV1: VersionedSchema {
     public static var versionIdentifier: Schema.Version { Schema.Version(1, 0, 0) }
 
@@ -199,21 +199,4 @@ public enum EsquemaV1: VersionedSchema {
             self.fecha = fecha
         }
     }
-}
-
-public typealias Perfil = EsquemaV1.Perfil
-public typealias Bici = EsquemaV1.Bici
-public typealias Desarrollo = EsquemaV1.Desarrollo
-public typealias DispositivoRecordado = EsquemaV1.DispositivoRecordado
-public typealias Entreno = EsquemaV1.Entreno
-public typealias Sesion = EsquemaV1.Sesion
-public typealias SubidaSesion = EsquemaV1.SubidaSesion
-public typealias SemanaPlan = EsquemaV1.SemanaPlan
-public typealias SesionPlanificada = EsquemaV1.SesionPlanificada
-public typealias SalidaExterior = EsquemaV1.SalidaExterior
-
-/// Migraciones entre versiones del esquema (ninguna aún).
-public enum PlanMigracion: SchemaMigrationPlan {
-    public static var schemas: [any VersionedSchema.Type] { [EsquemaV1.self] }
-    public static var stages: [MigrationStage] { [] }
 }

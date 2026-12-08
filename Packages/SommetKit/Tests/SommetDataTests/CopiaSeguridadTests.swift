@@ -36,6 +36,7 @@ struct CopiaSeguridadTests {
         s.esfuerzo = 6
         s.notas = "Bien"
         s.archivoMuestras = "abc.sesion"
+        s.entrenoID = "tempo-3x10"
         try RepositorioSesiones(context: ctx).guardar(sesion: s)
         try RepositorioSesiones(context: ctx).marcarSubida(s, conector: .intervals, estado: .subida, idRemoto: "i9")
         try RepositorioSalidas(context: ctx).sincronizar(
@@ -86,6 +87,7 @@ struct CopiaSeguridadTests {
         #expect(perfil.nombre == "Aitor" && perfil.ftp == 192 && perfil.fcMax == 185)
         let sesion = try #require(try RepositorioSesiones(context: ctx).ultimas(5).first)
         #expect(sesion.nombre == "Tempo 3×10'" && sesion.tss == 56 && sesion.esfuerzo == 6 && sesion.notas == "Bien")
+        #expect(sesion.entrenoID == "tempo-3x10")
         #expect(sesion.subidas?.first?.idRemoto == "i9")
         #expect(try Data(contentsOf: sesionesDestino.appendingPathComponent("abc.sesion")) == Data("muestras".utf8))
         #expect(try RepositorioSalidas(context: ctx).todas().map(\.idRemoto) == ["i7"])

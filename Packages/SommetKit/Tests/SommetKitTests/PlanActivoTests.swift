@@ -100,11 +100,12 @@ struct PlanActivoTests {
         let s = SituacionPlan.desde(
             hoy: Self.fecha(2027, 3, 16), tsb: -5,
             sesiones: [
-                (Self.fecha(2027, 3, 1), rampa.name, 10), (Self.fecha(2027, 3, 15), tempo.name, 6),
-                (Self.fecha(2027, 3, 14), "Rodaje libre", nil),
+                (Self.fecha(2027, 3, 1), rampa.name, nil, 10), (Self.fecha(2027, 3, 15), tempo.name, nil, 6),
+                (Self.fecha(2027, 3, 14), "Rodaje libre", nil, nil),
+                (Self.fecha(2027, 3, 13), "Nombre cambiado", "z2-60", nil),
             ],
             salidas: [])
-        #expect(s.hechas.map(\.workoutID) == [rampa.id, "tempo-3x10", nil])
+        #expect(s.hechas.map(\.workoutID) == [rampa.id, "tempo-3x10", nil, "z2-60"])
         #expect(s.hechas[1].esfuerzo == 6)
         #expect(s.ultimoTest == Self.fecha(2027, 3, 1))
         #expect(s.tsb == -5)

@@ -10,11 +10,14 @@ public struct DatosSesion: Equatable, Sendable {
     public var potenciaNormalizada: Double?
     public var fcMedia: Double?
     public var cadenciaMedia: Double?
+    /// El entreno que se siguió (`Workout.id`), si se sabe.
+    public var entrenoID: String?
 
     public init(
         id: String, fecha: Date, nombre: String, duracion: Double, tss: Double?, potenciaNormalizada: Double?,
-        fcMedia: Double?, cadenciaMedia: Double?
+        fcMedia: Double?, cadenciaMedia: Double?, entrenoID: String? = nil
     ) {
+        self.entrenoID = entrenoID
         self.id = id
         self.fecha = fecha
         self.nombre = nombre
@@ -55,14 +58,20 @@ public enum Progreso {
     /// Los rodajes libres se llaman todos igual, pero no son el mismo entreno.
     public static let nombreRodajeLibre = "Rodaje libre"
 
-    /// La última sesión anterior a `s` con el mismo entreno o ruta (mismo nombre, sin mirar mayúsculas
-    /// ni espacios). Los rodajes libres no tienen anterior.
+    /// La última sesión anterior a `s` del mismo entreno o ruta. Con id de entreno, las del mismo id
+    /// (aunque el entreno se haya renombrado) y las de antes de guardarlo (sin id) con el mismo nombre;
+    /// sin id (rutas), las que tampoco lo tienen y se llaman igual, sin mirar mayúsculas ni espacios.
+    /// Los rodajes libres no tienen anterior.
     public static func anterior(a s: DatosSesion, entre todas: [DatosSesion]) -> DatosSesion? {
         let clave = Self.clave(s.nombre)
-        guard !clave.isEmpty, clave != Self.clave(nombreRodajeLibre) else { return nil }
+        func mismo(_ o: DatosSesion) -> Bool {
+            if let id = s.entrenoID, o.entrenoID == id { return true }
+            return o.entrenoID == nil && !clave.isEmpty && Self.clave(o.nombre) == clave
+        }
+        guard s.entrenoID != nil || (!clave.isEmpty && clave != Self.clave(nombreRodajeLibre)) else { return nil }
         return
             todas
-            .filter { $0.id != s.id && $0.fecha < s.fecha && Self.clave($0.nombre) == clave }
+            .filter { $0.id != s.id && $0.fecha < s.fecha && mismo($0) }
             .max { $0.fecha < $1.fecha }
     }
 
