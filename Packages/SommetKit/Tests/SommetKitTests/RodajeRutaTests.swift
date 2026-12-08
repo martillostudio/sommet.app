@@ -98,6 +98,25 @@ struct RodajeRutaTests {
         #expect(libre.muestras.last?.latitud == nil)
     }
 
+    @Test("Una ruta aproximada (perfil inventado) no da posición: el mapa del .fit sería falso; la altitud sí")
+    func aproximadaSinMapa() throws {
+        let gpx = RutaTests.gpx().replacingOccurrences(
+            of: "<name>Subida de prueba</name>",
+            with: "<name>Subida de prueba</name><desc>Aproximada</desc><type>\(Ruta.tipoAproximada)</type>")
+        let ruta = try Ruta(gpx: Data(gpx.utf8))
+        #expect(ruta.aproximada)
+        #expect(try !Ruta(gpx: Data(RutaTests.gpx().utf8)).aproximada)
+        var t = TrazaEntreno(nil)
+        t.sesion = SesionEntreno(workout: nil, ftp: 200, ruta: ruta)
+        t.sesion.empezar(en: 0)
+        t.pedalear(20)
+        let m = try #require(t.muestras.last)
+        #expect(m.latitud == nil && m.longitud == nil)
+        #expect(m.altitud != nil)
+        // En el catálogo, el subtítulo dice que es aproximada.
+        #expect(RutaCatalogo(id: "x", ruta: ruta, origen: .personal).subtitulo == "Aproximada")
+    }
+
     @Test("Posición en la ruta: interpolada entre puntos; fuera de ella, la del extremo")
     func posicionRuta() {
         let r = Self.ruta

@@ -289,9 +289,11 @@ public struct SesionEntreno: Sendable {
         if let ruta {
             for i in paso.muestras.indices {
                 let d = min(paso.muestras[i].distancia, ruta.distancia)
-                let p = ruta.posicion(en: d)
-                paso.muestras[i].latitud = p.latitud
-                paso.muestras[i].longitud = p.longitud
+                if !ruta.aproximada {
+                    let p = ruta.posicion(en: d)
+                    paso.muestras[i].latitud = p.latitud
+                    paso.muestras[i].longitud = p.longitud
+                }
                 paso.muestras[i].altitud = ruta.altitud(en: d)
             }
         }

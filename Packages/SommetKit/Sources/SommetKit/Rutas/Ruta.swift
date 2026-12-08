@@ -24,6 +24,11 @@ public struct Ruta: Equatable, Sendable {
     public var nombre: String
     /// La descripción del track o la ruta (en los puertos precargados, la vertiente).
     public var descripcion: String?
+    /// Ruta con el perfil inventado a partir de un resumen (distancia, desnivel, altitudes), sin el
+    /// trazado real: se rueda igual, pero sus coordenadas no son de verdad y no van al mapa del `.fit`.
+    /// En el GPX, `<type>sommet:aproximada</type>` en el track.
+    public var aproximada: Bool
+    public static let tipoAproximada = "sommet:aproximada"
     public let puntos: [Punto]
     /// Distancia por el camino hasta cada punto, en metros.
     public let distancias: [Double]
@@ -57,6 +62,7 @@ public struct Ruta: Equatable, Sendable {
         let nombreArchivo = nombreArchivo.map { ($0 as NSString).deletingPathExtension }
         self.nombre = lector.nombre.flatMap { $0.isEmpty ? nil : $0 } ?? nombreArchivo ?? "Ruta"
         self.descripcion = lector.descripcion.flatMap { $0.isEmpty ? nil : $0 }
+        self.aproximada = lector.tipo == Self.tipoAproximada
         self.puntos = puntos
 
         var d: [Double] = [0]
@@ -168,6 +174,7 @@ private final class LectorGPX: NSObject, XMLParserDelegate {
     var puntos: [Ruta.Punto] = []
     var nombre: String?
     var descripcion: String?
+    var tipo: String?
     private var actual: (lat: Double, lon: Double)?
     private var texto = ""
     private var altitud: Double?
@@ -204,6 +211,10 @@ private final class LectorGPX: NSObject, XMLParserDelegate {
         case "desc":
             if dentroDeTrackORuta, actual == nil, descripcion == nil {
                 descripcion = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        case "type":
+            if dentroDeTrackORuta, actual == nil, tipo == nil {
+                tipo = texto.trimmingCharacters(in: .whitespacesAndNewlines)
             }
         case "trkpt", "rtept":
             if let p = actual, let e = altitud {
