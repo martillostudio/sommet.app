@@ -88,7 +88,8 @@ Lo que falta probar a mano para cerrar la **Fase 2** (y lo adelantado de la Fase
 - Pásame: si algún aviso llega tarde o molesta, y si los pasos (0,5 %, 10 W, 5 W) se quedan cortos o largos.
 
 ### Rutas y puertos en SIM · F5.1, F5.2
-- [ ] Entrenar → Puertos: salen seis (Alpe d'Huez, Angliru, Lagos de Covadonga, Mont Ventoux, Stelvio, Tourmalet) con su distancia, media y perfil.
+- [ ] Entrenar tiene pestañas arriba (Entrenos · Rutas · Tests · Libre) y recuerda la última. En Rutas: «Clásicas» deja solo los puertos, «Mías» los GPX importados; «Dureza» pone el Stelvio arriba y el botón lo da la vuelta.
+- [ ] Entrenar → Rutas → Clásicas: salen seis (Alpe d'Huez, Angliru, Lagos de Covadonga, Mont Ventoux, Stelvio, Tourmalet) con su distancia, media y perfil.
 - [ ] Entrenar → Puertos → **Angliru** → Rodar: el perfil sale con «ESTÁS AQUÍ» al principio y arriba la pendiente de ahora.
 - [ ] Rueda unos minutos: la distancia y «Queda» avanzan, la señal se mueve en el perfil y la cuesta se nota cuando sube la pendiente.
 - [ ] La velocidad es la de la bici virtual: subiendo al 10 % con 200 W, unos 8–9 km/h, aunque el rodillo gire más rápido.
