@@ -179,6 +179,14 @@ public struct SesionEntreno: Sendable {
         avisos.reiniciar(en: t)
     }
 
+    /// Cambia solo el tipo (desde la pantalla, rodando). A pendiente se sigue con la pendiente que se
+    /// llevaba (en los modos de zona también se rueda por una pendiente); al resto, su valor de partida.
+    public mutating func cambiarTipoLibre(_ tipo: ModoLibre.Tipo, en t: Double) {
+        guard tipo != modoLibre.tipo else { return }
+        let nuevo: ModoLibre = tipo == .pendiente ? .pendiente(pendiente) : modoLibre.con(tipo: tipo, ftp: ftp)
+        cambiarModoLibre(nuevo, en: t)
+    }
+
     // MARK: Acciones
 
     public mutating func empezar(en t: Double) {
