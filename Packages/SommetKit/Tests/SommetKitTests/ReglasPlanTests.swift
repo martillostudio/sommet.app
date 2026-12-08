@@ -143,3 +143,28 @@ struct ReglasPlanTests {
         #expect(s.sesiones.map(\.workoutID) == ["z2-cadencias-60", "z2-60", "z2-60", "tempo-3x10"])
     }
 }
+
+/// «Cansado» al contestar «¿Cómo vienes?»: qué se ofrece en ese momento.
+@Suite("Motor de plan: vienes cansado")
+struct OfertaCansadoTests {
+    @Test("Sesión dura de la biblioteca → Z2 60', con el mismo texto que la regla")
+    func dura() {
+        let oferta = ReglasPlan.ofertaSiCansado("ss-2x20")
+        #expect(
+            oferta
+                == OfertaCansado(
+                    alternativa: "z2-60", texto: "Dijiste que venías cansado: te propongo Z2 60' en vez de SS 2×20'."))
+    }
+
+    @Test("Moderada también se ofrece")
+    func moderada() {
+        #expect(ReglasPlan.ofertaSiCansado("tempo-3x10")?.alternativa == "z2-60")
+    }
+
+    @Test(
+        "Suave, o un entreno que no es de la biblioteca: nada que ofrecer",
+        arguments: ["z2-60", "recuperacion-30", "importado-xyz"])
+    func nada(_ id: String) {
+        #expect(ReglasPlan.ofertaSiCansado(id) == nil)
+    }
+}
