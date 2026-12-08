@@ -71,9 +71,9 @@ struct CopiaSeguridadView: View {
             if entorno.preferencias.inicioPlan == nil, let inicio = r.plan.inicio {
                 entorno.preferencias.inicioPlan = inicio
                 entorno.preferencias.sesionesMovidas = r.plan.movidas
-                entorno.publicarPlanSiCambia()
             }
             entorno.actualizarForma()
+            entorno.publicarPlanSiCambia()
             mensaje =
                 "Copia importada: \(r.sesionesNuevas) sesiones nuevas"
                 + (r.sesionesRepetidas > 0 ? " (\(r.sesionesRepetidas) ya estaban)." : ".")
