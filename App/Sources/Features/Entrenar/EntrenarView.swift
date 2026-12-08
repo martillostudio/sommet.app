@@ -167,6 +167,12 @@ private struct RutasPestana: View {
     @State private var mias: [CarpetaRutas.Guardada] = []
     @State private var importando = false
     @State private var aviso: String?
+    #if os(iOS)
+        @Environment(\.horizontalSizeClass) private var clase
+        private var porFila: Int { clase == .compact ? 1 : 2 }
+    #else
+        private let porFila = 2
+    #endif
 
     private var filtroElegido: FiltroRutas { FiltroRutas(rawValue: filtro) ?? .todas }
     private var ordenElegido: OrdenRutas { OrdenRutas(rawValue: orden) ?? .dureza }
@@ -222,7 +228,7 @@ private struct RutasPestana: View {
                 )
                 .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
             }
-            ForEach(lista) { r in
+            Rejilla(elementos: lista, porFila: porFila) { r in
                 if let (_, ruta, guardada) = porID[r.id] {
                     TarjetaRuta(
                         ruta: r, perfil: ruta,
