@@ -2,6 +2,7 @@ import SommetData
 import SommetDesign
 import SommetFIT
 import SommetKit
+import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -88,7 +89,9 @@ struct CopiaSeguridadView: View {
 /// La carpeta de la copia, lista para guardar con el panel del sistema.
 struct CarpetaCopia: FileDocument {
     static var readableContentTypes: [UTType] { [.folder] }
-    let wrapper: FileWrapper
+    /// `FileWrapper` no es `Sendable`, pero este no se modifica después de crearlo: solo se entrega
+    /// tal cual al panel de guardar, así que compartirlo entre hilos es seguro.
+    nonisolated(unsafe) let wrapper: FileWrapper
 
     init(wrapper: FileWrapper) {
         self.wrapper = wrapper
