@@ -117,7 +117,7 @@ Recomendado: empieza por **Recuperación activa 30'** (suave) y, si va bien, un 
 
 ### El entreno del plan · plan de invierno, avisos de F3.6
 - [ ] Con SOMMET cerrada: `make traer-taylor` (clave de intervals.icu y semana del plan). Ajustes → Conexiones dice «conectado».
-- [ ] Hoy enseña el entreno del día (martes 1-dic: **Tempo 3×10'**, semana 3) con vatios y cadencia de cada tramo; Plan marca la semana 3.
+- [ ] Hoy enseña el entreno del día (viernes 11-dic: **Test de rampa**, semana 4) con vatios y cadencia de cada tramo; Plan marca la semana 4.
 - [ ] **Empezar** → rueda. Bajo la cadencia se lee «Pide 85–95 rpm» y en «Siguiente» la cadencia del próximo tramo.
 - [ ] Baja la cadencia por debajo de 85 rpm 15 s: aparece «Cadencia baja…» y se va al volver a 85–95.
 - [ ] Si no llegas a los vatios (p. ej. a 60 rpm) 20 s: «No llegas…»; con el pulso ≥ 95 % de tu FC máx.: alerta.
