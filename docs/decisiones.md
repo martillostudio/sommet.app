@@ -112,3 +112,4 @@
 
 - [ ] Strava: decidir si se paga la suscripción (≈12 $/mes) para activar la subida automática.
 - [ ] Antes de publicar: consultar SOMMET en el registro de marcas (EUIPO/OEPM).
+| 2026-12-17 | Semana 5 replanificada (comprobado en SOMMET e intervals.icu). El sweet spot 2×20' del martes 15-dic está hecho (TSS 75). **El Z2 60' con cadencias del miércoles 16-dic no se hizo y pasa al jueves 17-dic** (en SOMMET, `s5-Mié-z2-cadencias-60` → «Jue», y en el calendario de intervals.icu): es suave, así que el viernes 18-dic sigue el Z2 75' con fuerza y el domingo 20-dic la resistencia 2 h, sin dos duros seguidos y con la misma carga semanal. Forma en intervals.icu hoy: CTL 23,4 · ATL 24,6. Garmin Connect volvió a duplicar el sweet spot del martes (`i223435018`, «Ciclismo en sala», junto a la subida de SOMMET `i223434783`). |
