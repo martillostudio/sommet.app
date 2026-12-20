@@ -87,7 +87,7 @@ struct PlanActivoTests {
         let p = try #require(Self.elegir(hoy: hoy, situacion: situacion))
         let estaSemana = try #require(p.semana(en: hoy))
         #expect(!estaSemana.ajustes.isEmpty)
-        #expect(estaSemana.ajustes.contains { $0.regla == "saltada" })
+        #expect(estaSemana.ajustes.contains { $0.regla == "al-dia" })
         #expect(!estaSemana.sesiones.contains { $0.fecha < Self.fecha(2027, 3, 16) })
         let siguiente = try #require(p.semana(en: Self.fecha(2027, 3, 23)))
         #expect(siguiente.ajustes.isEmpty)

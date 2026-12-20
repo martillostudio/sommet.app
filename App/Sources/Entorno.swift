@@ -43,6 +43,9 @@ final class Entorno {
     private(set) var intervalsConectado = false
     @ObservationIgnored private var ticCola: (any ScheduledTask)?
     @ObservationIgnored private var ticSalidas: (any ScheduledTask)?
+    @ObservationIgnored private var ticMedianoche: (any ScheduledTask)?
+    /// Día con el que se puso al día el plan por última vez.
+    @ObservationIgnored private var diaDelPlan: Date?
     /// Forma de los últimos días (CTL, ATL, TSB) con las sesiones de la app y las salidas de fuera.
     private(set) var forma: [DiaForma] = []
     /// El sistema no deja avisar (permiso denegado en Ajustes del sistema).
@@ -154,6 +157,47 @@ final class Entorno {
         planCambiado()
     }
 
+    /// Mueve a mano una sesión de esta semana a otro día (o la devuelve al suyo si es el que tenía).
+    func moverSesion(_ sesion: SesionDelDia, a dia: Date) {
+        let nuevo = TrainingPlan.day(of: dia)
+        preferencias.sesionesMovidas[sesion.clave] = nuevo == sesion.diaOriginal ? nil : nuevo
+        log.notice("Sesión \(sesion.clave, privacy: .public) movida a \(nuevo, privacy: .public)")
+        planCambiado()
+    }
+
+    /// Devuelve una sesión movida a mano al día que tenía en el plan.
+    func devolverSesion(_ sesion: SesionDelDia) {
+        preferencias.sesionesMovidas[sesion.clave] = nil
+        planCambiado()
+    }
+
+    /// Al volver a la app: si ha cambiado el día, pone el plan al día (lo atrasado pasa a hoy).
+    func alVolver() {
+        guard let dia = diaDelPlan, !Calendar.current.isDate(dia, inSameDayAs: reloj.date) else { return }
+        ponerPlanAlDia()
+    }
+
+    /// Rehace el plan con el día nuevo, lo manda al calendario y reprograma los avisos. Se llama a
+    /// medianoche y al volver a la app otro día.
+    private func ponerPlanAlDia() {
+        actualizarForma()
+        publicarPlanSiCambia()
+        reprogramarAvisos()
+    }
+
+    /// Programa la puesta al día de la próxima medianoche (un minuto después, por si el reloj va justo).
+    private func programarMedianoche() {
+        let calendario = Calendar.current
+        let ahora = reloj.date
+        guard let manana = calendario.date(byAdding: .day, value: 1, to: calendario.startOfDay(for: ahora)) else {
+            return
+        }
+        ticMedianoche?.cancel()
+        ticMedianoche = reloj.schedule(after: manana.timeIntervalSince(ahora) + 60) { [weak self] in
+            self?.ponerPlanAlDia()
+        }
+    }
+
     private func planCambiado() {
         actualizarPlan()
         publicarPlanSiCambia()
@@ -176,6 +220,8 @@ final class Entorno {
         planActivo = PlanActivo.elegir(
             inicioInvierno: preferencias.inicioPlan, movidas: preferencias.sesionesMovidas,
             inicioMotor: preferencias.inicioMotor, hoy: hoy, situacion: situacion)
+        diaDelPlan = hoy
+        if !esTemporal { programarMedianoche() }
     }
 
     /// Último resultado de mandar el plan al calendario de intervals.icu (para Ajustes).
@@ -274,6 +320,7 @@ final class Entorno {
                 entrenoID: rodaje.workout?.id)
             log.notice("Sesión guardada: «\(rodaje.nombre, privacy: .public)»")
             actualizarForma()
+            publicarPlanSiCambia()
             reprogramarAvisos()
             if !esTemporal { subir(sesion) }
         } catch {

@@ -112,8 +112,9 @@ public enum ReglasPlan {
     static let sustitutoSuave = "z2-60"
     static let sustitutoRecuperacion = "recuperacion-30"
 
+    /// Lo que no se hizo no es una regla: lo recoloca antes `PuestaAlDia`, en los dos planes.
     public static let todas: [ReglaPlan] = [
-        salidaLargaFinde, sesionSaltada, fatigaAlta, vieneCansado, esfuerzoAlto, testPendiente,
+        salidaLargaFinde, fatigaAlta, vieneCansado, esfuerzoAlto, testPendiente,
     ]
 
     /// Aplica todas las reglas. Devuelve la semana ajustada y los ajustes, en orden.
@@ -174,52 +175,6 @@ public enum ReglasPlan {
                     "Lunes suave: \(Formato.duracion(larga.segundos)) y \(Int(larga.tss.rounded())) TSS \(dia). Recuperación activa en vez de \(nombre(lunes.workoutID))."
             )
         ]
-    }
-
-    /// Sesión de un día pasado sin hacer → a otro día libre de esta semana sin juntar dos duros, o se suelta.
-    public static let sesionSaltada = ReglaPlan(id: "saltada", nombre: "Sesión saltada") { semana, situacion, cal in
-        let hoy = cal.startOfDay(for: situacion.hoy)
-        var semanaActual = semana
-        var ajustes: [AjustePlan] = []
-        for sesion in semana.sesiones where sesion.fecha < hoy {
-            // Hecha ese día o, el mismo entreno, otro día de la semana después.
-            let hecha = situacion.hechas.contains {
-                cal.isDate($0.fecha, inSameDayAs: sesion.fecha)
-                    || ($0.workoutID == sesion.workoutID && $0.fecha >= sesion.fecha && $0.fecha < hoy)
-            }
-            guard !hecha else { continue }
-            // Huecos: de hoy al domingo, en días de entreno del plan, libres y sin un duro al lado si es dura.
-            let candidatos = (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: semana.inicio) }
-                .filter { d in
-                    d >= hoy && !semanaActual.sesiones.contains { cal.isDate($0.fecha, inSameDayAs: d) }
-                        && esDiaDeEntreno(d, semana: semana, cal: cal)
-                        && (sesion.intensidad < .dura
-                            || !semanaActual.sesiones.contains {
-                                $0.intensidad == .dura
-                                    && abs(cal.dateComponents([.day], from: $0.fecha, to: d).day ?? 9) == 1
-                            })
-                }
-            if let destino = candidatos.first {
-                let cambio = CambioPlan.mover(de: sesion.fecha, a: destino, workoutID: sesion.workoutID)
-                semanaActual = aplicar(cambio, a: semanaActual)
-                ajustes.append(
-                    AjustePlan(
-                        regla: "saltada", cambio: cambio,
-                        texto:
-                            "\(nombre(sesion.workoutID)) pasa del \(diaSemana(sesion.fecha, cal)) al \(diaSemana(destino, cal)): no se hizo."
-                    ))
-            } else {
-                let cambio = CambioPlan.quitar(fecha: sesion.fecha, workoutID: sesion.workoutID)
-                semanaActual = aplicar(cambio, a: semanaActual)
-                ajustes.append(
-                    AjustePlan(
-                        regla: "saltada", cambio: cambio,
-                        texto:
-                            "Suelto \(nombre(sesion.workoutID)) del \(diaSemana(sesion.fecha, cal)): no hay hueco esta semana sin juntar dos días duros. No se acumula."
-                    ))
-            }
-        }
-        return ajustes
     }
 
     /// TSB muy negativo → las sesiones duras de hoy y mañana pasan a Z2.
@@ -306,11 +261,6 @@ public enum ReglasPlan {
     static func diaSemana(_ fecha: Date, _ cal: Calendar) -> String {
         ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][
             cal.component(.weekday, from: fecha) - 1]
-    }
-
-    /// Si el día es de entreno según la configuración del plan.
-    static func esDiaDeEntreno(_ d: Date, semana: SemanaPlanificada, cal: Calendar) -> Bool {
-        semana.diasEntreno.contains(cal.component(.weekday, from: d))
     }
 }
 

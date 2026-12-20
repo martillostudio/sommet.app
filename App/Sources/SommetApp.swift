@@ -34,13 +34,18 @@ struct SommetApp: App {
 /// La raíz: galería, primera configuración o la app.
 struct Raiz: View {
     @Environment(Entorno.self) private var entorno
+    @Environment(\.scenePhase) private var fase
 
     var body: some View {
-        #if os(macOS)
-            contenido.background(ControlVentana(modo: entorno.ventana))
-        #else
-            contenido
-        #endif
+        Group {
+            #if os(macOS)
+                contenido.background(ControlVentana(modo: entorno.ventana))
+            #else
+                contenido
+            #endif
+        }
+        // Al volver otro día, el plan se pone al día (lo atrasado pasa a hoy).
+        .onChange(of: fase) { _, nueva in if nueva == .active { entorno.alVolver() } }
     }
 
     @ViewBuilder

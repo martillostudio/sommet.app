@@ -24,7 +24,7 @@ public enum AvisosPlan {
         return (0..<dias).compactMap { n -> AvisoProgramado? in
             guard let dia = calendario.date(byAdding: .day, value: n, to: hoy),
                 let cuando = calendario.date(bySettingHour: hora, minute: minuto, second: 0, of: dia), cuando > desde,
-                let sesion = plan.sesion(en: dia)
+                let sesion = plan.sesion(en: dia), !sesion.estaHecha
             else { return nil }
             let id = prefijo + "dia-" + Self.clave(dia, calendario)
             guard let w = sesion.workout else {
