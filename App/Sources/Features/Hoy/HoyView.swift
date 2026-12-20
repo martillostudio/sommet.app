@@ -29,17 +29,26 @@ struct HoyView: View {
                 ) { _, texto in
                     Aviso(texto)
                 }
-                if let sesion = plan.sesion(en: hoy) {
+                if let sesion = plan.sesion(en: hoy), !sesion.estaHecha {
                     SesionDelPlan(sesion: sesion, perfil: perfiles.first, empezar: empezar)
                 } else {
                     VStack(alignment: .leading, spacing: Espacio.e2) {
-                        Text("Hoy descansas").estilo(.titulo).foregroundStyle(Paleta.texto)
+                        if let hecha = plan.sesion(en: hoy) {
+                            Text("Hecho: \(hecha.workout?.name ?? hecha.nota)").estilo(.titulo)
+                                .foregroundStyle(Paleta.texto)
+                        } else {
+                            Text("Hoy descansas").estilo(.titulo).foregroundStyle(Paleta.texto)
+                        }
                         if let siguiente = plan.siguiente(despuesDe: hoy) {
                             Text(
                                 "Lo siguiente: \(siguiente.workout?.name ?? siguiente.nota) el \(siguiente.fecha.formatted(.dateTime.weekday(.wide)))."
                             )
                             .estilo(.texto).foregroundStyle(Paleta.textoSecundario)
                         }
+                    }
+                    // Adelantar: al hacerla hoy cuenta como hecha y su día queda libre.
+                    if let adelantable = plan.adelantable(hoy: hoy), let w = adelantable.workout {
+                        Button("Hacerlo hoy") { empezar(w) }.buttonStyle(.secundario)
                     }
                 }
             } else if plan != nil {

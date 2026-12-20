@@ -18,7 +18,7 @@ struct PlanView: View {
                 Invierno(plan: plan, hoy: hoy)
             }
             if let plan, let semana = plan.semana(en: hoy) {
-                SemanaVista(semana: semana, hoy: hoy)
+                SemanaVista(plan: plan, semana: semana, hoy: hoy)
             }
             if let siguiente = Calendar.current.date(byAdding: .day, value: 7, to: hoy).flatMap({ plan?.semana(en: $0) }
             ) {
@@ -108,8 +108,11 @@ private struct Motor: View {
     }
 }
 
-/// Las sesiones de la semana, con hoy marcado, y los ajustes de las reglas con su porqué.
+/// Las sesiones de la semana, con hoy marcado, lo hecho y lo movido, y los ajustes con su porqué.
+/// Cada sesión por hacer se puede mover a mano a otro día de la semana.
 private struct SemanaVista: View {
+    @Environment(Entorno.self) private var entorno
+    let plan: PlanActivo
     let semana: SemanaDelPlan
     let hoy: Date
 
@@ -130,14 +133,26 @@ private struct SemanaVista: View {
                         }
                     }
                     .frame(width: 56, alignment: .leading)
-                    Text(s.workout?.name ?? "Exterior").estilo(.texto).foregroundStyle(Paleta.texto)
+                    Text(s.workout?.name ?? "Exterior").estilo(.texto)
+                        .foregroundStyle(s.estaHecha ? Paleta.textoSecundario : Paleta.texto)
                     Spacer()
+                    if let estado = Self.estado(s) {
+                        Text(estado).estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
+                    }
                     if let w = s.workout {
                         Text("\(w.durationSeconds / 60) min").estilo(.dato).foregroundStyle(Paleta.textoSecundario)
+                    }
+                    if !s.estaHecha {
+                        mover(s)
                     }
                 }
             }
             Text("TSS previsto \(semana.tssPrevisto)").estilo(.etiqueta).foregroundStyle(Paleta.textoSecundario)
+            Text(
+                "Si un día no entrenas, lo que tocaba pasa al día siguiente y lo demás se corre, sin juntar dos días duros. Lo que hagas antes de su día cuenta como hecho."
+            )
+            .estilo(.texto).foregroundStyle(Paleta.textoTerciario)
+            .fixedSize(horizontal: false, vertical: true)
             if !semana.ajustes.isEmpty {
                 VStack(alignment: .leading, spacing: Espacio.e2) {
                     Text("Ajustes de esta semana").estilo(.etiqueta).foregroundStyle(Paleta.textoTerciario)
@@ -148,5 +163,50 @@ private struct SemanaVista: View {
                 }
             }
         }
+    }
+
+    /// «HECHA» o, si ya no está en su día, de qué día viene («ERA EL MIÉ»).
+    static func estado(_ s: SesionDelDia) -> String? {
+        if s.estaHecha { return "HECHA" }
+        let dia = TrainingPlan.day(of: s.fecha)
+        return dia == s.diaOriginal ? nil : "ERA EL \(s.diaOriginal.uppercased())"
+    }
+
+    /// Mover a mano a otro día de la semana (de hoy al domingo) o devolverla a su día.
+    private func mover(_ s: SesionDelDia) -> some View {
+        let dias = plan.diasParaMover(s, hoy: hoy)
+        let movida = entorno.preferencias.sesionesMovidas[s.clave] != nil
+        return Menu {
+            ForEach(dias, id: \.self) { dia in
+                Button(Self.nombreDia(dia, hoy: hoy)) { entorno.moverSesion(s, a: dia) }
+            }
+            if movida {
+                Divider()
+                Button("Devolver al \(Self.diaLargo(s.diaOriginal))") { entorno.devolverSesion(s) }
+            }
+        } label: {
+            Text("Mover").estilo(.etiqueta).foregroundStyle(Paleta.textoSecundario)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .disabled(dias.isEmpty && !movida)
+    }
+
+    static func nombreDia(_ dia: Date, hoy: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDate(dia, inSameDayAs: hoy) { return "Hoy" }
+        if let manana = cal.date(byAdding: .day, value: 1, to: hoy), cal.isDate(dia, inSameDayAs: manana) {
+            return "Mañana"
+        }
+        let nombre = dia.formatted(.dateTime.weekday(.wide))
+        return nombre.prefix(1).uppercased() + nombre.dropFirst()
+    }
+
+    static func diaLargo(_ corto: String) -> String {
+        [
+            "Lun": "lunes", "Mar": "martes", "Mié": "miércoles", "Jue": "jueves", "Vie": "viernes", "Sáb": "sábado",
+            "Dom": "domingo",
+        ][corto] ?? corto
     }
 }
