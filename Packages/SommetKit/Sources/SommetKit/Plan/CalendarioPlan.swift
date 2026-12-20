@@ -63,7 +63,7 @@ extension TrainingPlan {
         }.sorted { $0.fecha < $1.fecha }
     }
 
-    private func evento(_ sesion: PlanSession, semana: PlanWeek, dia: Date) -> EventoPlan {
+    func evento(_ sesion: PlanSession, semana: PlanWeek, dia: Date) -> EventoPlan {
         let w = sesion.workout.map(Self.paraCalendario)
         var texto = "Semana \(semana.number) · \(semana.block): \(semana.focus)."
         if let w { texto += "\n\n" + w.summary }

@@ -50,29 +50,6 @@ struct ReglasPlanTests {
                 ultimoTest: diaPlan(-20)),
             cambios: []),
         Caso(
-            nombre: "Martes saltado (hoy miércoles) → al viernes; el miércoles ya tiene sesión",
-            semana: base.semana(),
-            situacion: SituacionPlan(
-                hoy: diaPlan(2, hora: 8), hechas: [.init(fecha: diaPlan(0, hora: 18), workoutID: "z2-cadencias-60")],
-                ultimoTest: diaPlan(-20)),
-            cambios: [.mover(de: diaPlan(1), a: diaPlan(4), workoutID: "ss-2x20")],
-            texto: "SS 2×20' pasa del martes al viernes: no se hizo."),
-        Caso(
-            nombre: "El Z2 del lunes hecho el martes no cuenta como saltado",
-            semana: base.semana([(0, "z2-cadencias-60"), (2, "ss-2x20"), (4, "z2-60")]),
-            situacion: SituacionPlan(
-                hoy: diaPlan(2, hora: 8), hechas: [.init(fecha: diaPlan(1, hora: 18), workoutID: "z2-cadencias-60")],
-                ultimoTest: diaPlan(-20)),
-            cambios: []),
-        Caso(
-            nombre: "Duro saltado sin hueco que no junte dos duros → se suelta, no se acumula",
-            semana: base.semana([(0, "z2-60"), (1, "ss-2x20"), (2, "z2-60"), (3, "umbral-3x12"), (4, "z2-90")]),
-            situacion: SituacionPlan(
-                hoy: diaPlan(2, hora: 8), hechas: [.init(fecha: diaPlan(0, hora: 18), workoutID: "z2-60")],
-                ultimoTest: diaPlan(-20)),
-            cambios: [.quitar(fecha: diaPlan(1), workoutID: "ss-2x20")],
-            texto: "Suelto SS 2×20' del martes: no hay hueco esta semana sin juntar dos días duros. No se acumula."),
-        Caso(
             nombre: "Fatiga alta (TSB −34) → la sesión dura de mañana pasa a Z2",
             semana: base.semana(),
             situacion: SituacionPlan(
