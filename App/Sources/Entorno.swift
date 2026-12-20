@@ -501,6 +501,8 @@ final class Entorno {
                     .sincronizar(actividades, desde: desde, hasta: hasta)
                 self.salidasSincronizadas = self.reloj.date
                 self.actualizarForma()
+                // Con el plan ya rehecho (al abrir, aún no lo estaba cuando se intentó abajo).
+                self.publicarPlanSiCambia()
                 log.notice("Salidas de intervals.icu: \(actividades.count) actividades leídas")
             } catch {
                 log.error("No se pudieron traer las salidas: \(String(describing: error), privacy: .public)")
