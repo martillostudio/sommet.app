@@ -86,4 +86,18 @@ public enum PanelRodaje {
         let fraccion = Double(ppm) / Double(fcMax)
         return (limites.lastIndex { fraccion >= $0 } ?? -1) + 2
     }
+
+    /// Barra fina: tras lo que llevas, lo que pide el tramo en una sola cifra, sin rangos
+    /// («185 / 154 W», «88 / 90 rpm», «142 ppm · Z2»). Sin ideal, solo la unidad.
+    public struct Barra: Equatable, Sendable {
+        public var potencia: String
+        public var cadencia: String
+        public var pulso: String
+
+        public init(objetivo: Int?, guia: GuiaTramo?) {
+            potencia = objetivo.map { "/ \($0) W" } ?? "W"
+            cadencia = guia.map { "/ \($0.cadenciaIdeal) rpm" } ?? "rpm"
+            pulso = guia?.zonaPulso.map { "ppm · \($0)" } ?? "ppm"
+        }
+    }
 }

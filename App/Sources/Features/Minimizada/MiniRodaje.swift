@@ -38,7 +38,7 @@ struct MiniRodaje: View {
     }
 
     private var fuente: Fuente {
-        if let r = entorno.rodaje, r.fase == .rodando {
+        if let r = entorno.rodaje, r.fase == .rodando || r.fase == .preparada {
             let s = r.sesion
             var objetivo: Int?
             if case .vatios(let w) = s.objetivoActual { objetivo = w }
@@ -49,9 +49,14 @@ struct MiniRodaje: View {
                     PerfilBarras(
                         tramos: $0.tramos, barras: 48, posicion: min(s.tiempoEntreno, Double($0.durationSeconds)))
                 } ?? PerfilBarras(tramos: [], barras: 0)
-            return Fuente(
-                objetivo: objetivo, tramo: tramo, queda: s.progreso?.secondsLeftInSegment ?? s.motor.tiempoActivo,
-                barras: barras)
+            let queda =
+                r.fase == .preparada
+                ? Double(r.workout?.durationSeconds ?? 0)
+                : s.progreso?.secondsLeftInSegment ?? s.motor.tiempoActivo
+            // Antes de empezar, lo que pide el primer tramo.
+            let guia = s.guia ?? r.workout?.segments.first.map { s.guia($0) }
+            if r.fase == .preparada { objetivo = guia?.vatiosInicio }
+            return Fuente(objetivo: objetivo, tramo: tramo, queda: queda, barras: barras, guia: guia)
         }
         let e = entorno.entrenoDeEjemplo
         let tramo = e.posicion.indice.map { "Tramo \($0 + 1)/\(e.tramos.count) · ejemplo" } ?? "Terminado"
@@ -99,13 +104,12 @@ struct MiniRodaje: View {
     }
 
     private func barra(datos: IndoorBikeData, pulso: Int?, f: Fuente) -> some View {
-        HStack(spacing: Espacio.e4) {
-            HStack(alignment: .firstTextBaseline, spacing: Espacio.e1) {
-                Text(Formato.potencia(datos.powerWatts).valor).estilo(.dato).foregroundStyle(Paleta.texto)
-                Text(f.objetivo.map { "/ \($0) W" } ?? "W").estilo(.unidad).foregroundStyle(Paleta.textoSecundario)
-            }
-            dato(Formato.cadencia(datos.cadenceRpm))
-            dato(Formato.pulso(pulso))
+        let ideal = PanelRodaje.Barra(objetivo: f.objetivo, guia: f.guia)
+        return HStack(spacing: Espacio.e4) {
+            if let r = entorno.rodaje { BotonMarcha(rodaje: r) }
+            dato(Formato.potencia(datos.powerWatts).valor, ideal.potencia)
+            dato(Formato.cadencia(datos.cadenceRpm).valor, ideal.cadencia)
+            dato(Formato.pulso(pulso).valor, ideal.pulso)
             Text(Formato.duracion(f.queda)).estilo(.dato).foregroundStyle(Paleta.texto)
             PerfilEtapa(f.barras, coloreado: .zonasPotencia(limites: Ejemplos.limitesZonas), compacto: true)
                 .frame(height: 18)
@@ -115,10 +119,48 @@ struct MiniRodaje: View {
         .frame(minWidth: 560)
     }
 
+    private func dato(_ valor: String, _ unidad: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Espacio.e1) {
+            Text(valor).estilo(.dato).foregroundStyle(Paleta.texto)
+            Text(unidad).estilo(.unidad).foregroundStyle(Paleta.textoSecundario)
+        }
+        .fixedSize()
+    }
+
     private func dato(_ m: Medida) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Espacio.e1) {
             Text(m.valor).estilo(.dato).foregroundStyle(Paleta.texto)
             Text(m.unidad).estilo(.unidad).foregroundStyle(Paleta.textoSecundario)
+        }
+    }
+}
+
+/// Barra fina: empezar la sesión preparada, o pausarla y seguir (como el botón A del mando).
+/// Terminar se hace en el rodaje, para no cerrar una sesión de un toque sin querer.
+private struct BotonMarcha: View {
+    let rodaje: RodajeEnCurso
+
+    var body: some View {
+        if let texto {
+            Button {
+                if rodaje.fase == .preparada { rodaje.empezar() } else { rodaje.accion(.pausa) }
+            } label: {
+                Text(texto).estilo(.etiqueta).foregroundStyle(Paleta.texto)
+                    .padding(.horizontal, Espacio.e2)
+                    .padding(.vertical, Espacio.e1)
+                    .overlay(Rectangle().stroke(Paleta.texto, lineWidth: Grosor.filete))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+        }
+    }
+
+    private var texto: String? {
+        switch rodaje.fase {
+        case .preparada: "Empezar"
+        case .rodando: rodaje.sesion.motor.estado == .rodando ? "Pausa" : "Seguir"
+        case .terminada: nil
         }
     }
 }

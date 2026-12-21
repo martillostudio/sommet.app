@@ -81,6 +81,9 @@ enum CapturaPantallas {
                     try? perfiles.guardar()
                 }
                 entorno.prepararRodaje(z2)
+                capturar(
+                    "mini-barra-preparada", AnyView(MiniRodaje(formato: .barra).frame(width: 900)), ancho: nil,
+                    en: url, entorno: entorno)
                 entorno.rodaje?.empezar(comoVienes: .bien)
                 entorno.rodaje?.accion(.saltarIntervalo)  // el calentamiento es una rampa: mejor un tramo de Z2
                 try? await Task.sleep(for: .seconds(4))
@@ -88,6 +91,9 @@ enum CapturaPantallas {
                     "rodaje-rodando", AnyView(RodajeView().frame(height: 900)), ancho: 1200, en: url, entorno: entorno)
                 capturar(
                     "rodaje-estrecho", AnyView(RodajeView().frame(height: 1400)), ancho: 390, en: url, entorno: entorno)
+                capturar(
+                    "mini-barra-rodando", AnyView(MiniRodaje(formato: .barra).frame(width: 900)), ancho: nil,
+                    en: url, entorno: entorno)
                 entorno.descartarRodaje()
             }
             // Rodaje libre (F3.7): preparado y rodando con marchas.
