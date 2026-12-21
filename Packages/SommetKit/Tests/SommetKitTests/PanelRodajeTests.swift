@@ -63,4 +63,23 @@ struct PanelRodajeTests {
         #expect(PanelRodaje.Lectura.Estado.enZona.texto == "En zona")
         #expect(PanelRodaje.Lectura.Estado.sinIdeal.texto == nil)
     }
+
+    @Test("Barra fina: lo ideal en una sola cifra tras lo que llevas")
+    func barraFina() {
+        let b = PanelRodaje.Barra(objetivo: 154, guia: z2)
+        #expect(b.potencia == "/ 154 W")
+        #expect(b.cadencia == "/ 90 rpm")
+        #expect(b.pulso == "ppm · Z2")
+        // Rodaje libre o tramo sin guía: solo la unidad.
+        let libre = PanelRodaje.Barra(objetivo: nil, guia: nil)
+        #expect(libre.potencia == "W")
+        #expect(libre.cadencia == "rpm")
+        #expect(libre.pulso == "ppm")
+        // Sin FC máxima no hay zona, pero sí cadencia.
+        let sinFc = GuiaTramo(tramo: Workout(
+            id: "z", name: "z", category: .endurance, summary: "", steps: [.steady(seconds: 1200, power: 0.65)]
+        ).segments[0], ftp: 200, fcMax: nil, limitesPulso: limites)
+        #expect(PanelRodaje.Barra(objetivo: 130, guia: sinFc).pulso == "ppm")
+        #expect(PanelRodaje.Barra(objetivo: 130, guia: sinFc).cadencia == "/ 90 rpm")
+    }
 }

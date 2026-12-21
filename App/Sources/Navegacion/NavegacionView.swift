@@ -26,14 +26,14 @@ struct NavegacionView: View {
         #if os(iOS)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if entorno.rodajeEnBarra {
-                    Button {
-                        entorno.rodajeEnBarra = false
-                        rodajeAbierto = true
-                    } label: {
-                        MiniRodaje(formato: .barra).frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.plain)
-                    .overlay(alignment: .bottom) { Filete() }
+                    // Tocar la barra vuelve al rodaje; su botón de empezar o pausar va aparte.
+                    MiniRodaje(formato: .barra).frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            entorno.rodajeEnBarra = false
+                            rodajeAbierto = true
+                        }
+                        .overlay(alignment: .bottom) { Filete() }
                 }
             }
         #endif
