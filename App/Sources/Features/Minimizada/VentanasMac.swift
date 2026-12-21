@@ -33,6 +33,13 @@
         }
     }
 
+    extension ModoVentana {
+        fileprivate var esMini: Bool {
+            if case .mini = self { return true }
+            return false
+        }
+    }
+
     /// Adapta la única ventana de la app a lo que enseña: normal para la app y el rodaje; pequeña,
     /// sin barra de título y siempre encima (también sobre apps a pantalla completa y en todos los
     /// escritorios) para el rodaje minimizado. Al volver recupera el tamaño y el sitio de antes.
@@ -46,7 +53,10 @@
         @MainActor
         final class Vista: NSView {
             private var modo: ModoVentana = .app
-            private var normal: EstadoNormal?
+            /// Cómo era la ventana antes de minimizar. Se guarda por ventana y no en esta vista: SwiftUI puede
+            /// rehacer la vista mientras está minimizada y entonces se perdía (al volver, sin los botones
+            /// de cerrar, minimizar y zoom).
+            private static var normales: [ObjectIdentifier: EstadoNormal] = [:]
 
             /// Lo que se cambia al minimizar, para dejarlo igual al volver.
             private struct EstadoNormal {
@@ -94,8 +104,9 @@
                     window.toggleFullScreen(nil)
                     return
                 }
-                if normal == nil {
-                    normal = EstadoNormal(
+                // Solo si aún no está minimizada: si no, se guardaría como «normal» la propia barra.
+                if Self.normales[ObjectIdentifier(window)] == nil, window.level != .floating {
+                    Self.normales[ObjectIdentifier(window)] = EstadoNormal(
                         marco: window.frame, estilo: window.styleMask, nivel: window.level,
                         comportamiento: window.collectionBehavior,
                         tituloTransparente: window.titlebarAppearsTransparent, titulo: window.titleVisibility,
@@ -129,18 +140,56 @@
                 window.setFrame(NSRect(origin: origen, size: tamano), display: true, animate: true)
             }
 
+            /// Vuelve a la ventana normal. Siempre deja la barra de título con sus botones, aunque no se sepa
+            /// cómo era antes (si no, la app se quedaba sin cerrar, minimizar ni zoom).
             private func restaurar(_ window: NSWindow) {
-                guard let estado = normal else { return }
-                normal = nil
-                window.styleMask = estado.estilo
-                window.titlebarAppearsTransparent = estado.tituloTransparente
-                window.titleVisibility = estado.titulo
+                var marco: NSRect?
+                if let estado = Self.normales.removeValue(forKey: ObjectIdentifier(window)) {
+                    window.styleMask = estado.estilo
+                    window.titlebarAppearsTransparent = estado.tituloTransparente
+                    window.titleVisibility = estado.titulo
+                    window.level = estado.nivel
+                    window.collectionBehavior = estado.comportamiento
+                    window.isMovableByWindowBackground = estado.movible
+                    window.contentMinSize = estado.tamanoMinimo
+                    marco = estado.marco
+                } else if window.level == .floating {
+                    // Minimizada sin estado guardado: a lo normal de una ventana de app.
+                    window.styleMask.remove(.fullSizeContentView)
+                    window.titlebarAppearsTransparent = false
+                    window.titleVisibility = .visible
+                    window.level = .normal
+                    window.collectionBehavior.subtract([.canJoinAllSpaces, .fullScreenAuxiliary])
+                    window.isMovableByWindowBackground = false
+                    window.contentMinSize = NSSize(width: 0, height: 0)
+                    let pantalla = (window.screen ?? NSScreen.main)?.visibleFrame ?? window.frame
+                    let tamano = NSSize(width: min(1180, pantalla.width), height: min(760, pantalla.height))
+                    let origen = NSPoint(x: pantalla.midX - tamano.width / 2, y: pantalla.midY - tamano.height / 2)
+                    marco = NSRect(origin: origen, size: tamano)
+                }
+                window.styleMask.formUnion([.titled, .closable, .miniaturizable, .resizable])
                 botones(window, visibles: true)
-                window.level = estado.nivel
-                window.collectionBehavior = estado.comportamiento
-                window.isMovableByWindowBackground = estado.movible
-                window.contentMinSize = estado.tamanoMinimo
-                window.setFrame(estado.marco, display: true, animate: true)
+                // Que quepa en la pantalla (si no, la ventana podía quedar más alta que ella y sin barra de título,
+                // y SwiftUI la guarda así para la próxima vez).
+                if let monitor = window.screen ?? NSScreen.main,
+                    let m = marco ?? (monitor.frame.contains(window.frame) ? nil : window.frame)
+                {
+                    let pantalla = monitor.visibleFrame
+                    var r = m
+                    r.size.width = min(r.width, pantalla.width)
+                    r.size.height = min(r.height, pantalla.height)
+                    r.origin.x = min(max(r.minX, pantalla.minX), pantalla.maxX - r.width)
+                    r.origin.y = min(max(r.minY, pantalla.minY), pantalla.maxY - r.height)
+                    marco = r
+                }
+                if let marco { window.setFrame(marco, display: true) }
+                // SwiftUI puede volver a encoger la ventana al poner el contenido, y AppKit rehacer la barra de
+                // título al cambiar el estilo: otra vez al terminar.
+                DispatchQueue.main.async { [weak self, weak window] in
+                    guard let self, let window, !self.modo.esMini else { return }
+                    self.botones(window, visibles: true)
+                    if let marco { window.setFrame(marco, display: true) }
+                }
             }
 
             private func botones(_ window: NSWindow, visibles: Bool) {
